@@ -52,6 +52,9 @@ public class S3Service {
                         .bucket(bucket)
                         .key(key)
                         .contentType(file.getContentType())
+                        // Safe to cache for a year: every upload gets a new UUID key,
+                        // so a replaced photo is a new URL.
+                        .cacheControl("public, max-age=31536000, immutable")
                         .build(),
                 RequestBody.fromInputStream(file.getInputStream(), file.getSize())
         );
