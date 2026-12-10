@@ -1,4 +1,4 @@
-kerendiamonds.xubi.org {
+kerendiamonds.co.il {
     # Applied to every response, including the API routes below - Caddy's
     # automatic HTTPS already redirects http->https, but nothing here was
     # telling the browser to *require* HTTPS on repeat visits, or blocking
@@ -79,4 +79,10 @@ kerendiamonds.xubi.org {
     handle {
         reverse_proxy frontend:80
     }
+}
+
+# Old/alternate hostnames -> canonical domain. The backends allow a single CORS
+# origin (FRONTEND_URL), so these must redirect rather than serve the app.
+www.kerendiamonds.co.il, kerendiamonds.xubi.org {
+    redir https://kerendiamonds.co.il{uri} permanent
 }
