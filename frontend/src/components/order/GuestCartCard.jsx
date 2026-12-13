@@ -72,7 +72,7 @@ function GuestCartCard({ items, boxes = [], totalPrice, onIncrement, onDecrement
                 <span className='number'>₪{totalPrice}</span>
             </div>
 
-            <p className='lead-time'>{readyEstimateText()} (2-5 ימי עסקים)</p>
+            <p className='lead-time'>{readyEstimateText()}</p>
 
             <div className='btns'>
                 <button className='btn btn-primary' onClick={() => navigate('/login')}>

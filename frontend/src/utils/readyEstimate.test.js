@@ -1,4 +1,4 @@
-import { addBusinessDays, readyEstimate, isHoliday } from './readyEstimate';
+import { addBusinessDays, readyEstimate, readyEstimateText, isHoliday } from './readyEstimate';
 
 const d = (y, m, day) => new Date(y, m - 1, day);
 const iso = (date) =>
@@ -40,7 +40,16 @@ describe('addBusinessDays (Sunday-Thursday)', () => {
 test('readyEstimate returns earliest before latest', () => {
   const { earliest, latest } = readyEstimate(d(2026, 10, 21));
   expect(iso(earliest)).toBe('2026-10-25');
-  expect(iso(latest)).toBe('2026-10-28');
+  // 10 business days after Wednesday 21 Oct (Sun-Thu weeks) is Wednesday 4 Nov
+  expect(iso(latest)).toBe('2026-11-04');
+});
+
+test('the text promises "up to" 10 business days, with the date', () => {
+  const text = readyEstimateText(d(2026, 10, 21));
+  expect(text).toContain('עד');
+  expect(text).toContain('(עד 10 ימי עסקים)');
+  expect(text).not.toContain('2-5');
+  expect(text).not.toContain('בין');
 });
 
 describe('Jewish holidays are skipped', () => {

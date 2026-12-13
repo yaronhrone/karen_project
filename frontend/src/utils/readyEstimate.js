@@ -1,9 +1,9 @@
-// Estimated "ready" window shown on the cart/order page: 2-5 business days.
+// The "ready by" date shown on the cart/order page: up to 10 business days.
 // Business days are Sunday-Thursday (Israel); Friday, Saturday and the
 // Jewish holidays below don't count. The order day itself is not counted -
 // day 1 is the next business day, and a new day starts at 00:00.
 export const MIN_BUSINESS_DAYS = 2;
-export const MAX_BUSINESS_DAYS = 5;
+export const MAX_BUSINESS_DAYS = 10;
 
 // Computed from the Hebrew calendar (Intl), so there is no yearly date list to
 // maintain. Rosh Hashana (2 days), Yom Kippur, Sukkot (day 1), Shemini
@@ -46,7 +46,8 @@ export const readyEstimate = (from = new Date()) => ({
 const formatDay = (date) =>
   date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' });
 
+// "Up to" - the order is promised by the latest date, not inside a window.
 export const readyEstimateText = (from = new Date()) => {
-  const { earliest, latest } = readyEstimate(from);
-  return `ההזמנה תהיה מוכנה בערך בין ${formatDay(earliest)} ל${formatDay(latest)}`;
+  const { latest } = readyEstimate(from);
+  return `ההזמנה תהיה מוכנה עד ${formatDay(latest)} (עד ${MAX_BUSINESS_DAYS} ימי עסקים)`;
 };

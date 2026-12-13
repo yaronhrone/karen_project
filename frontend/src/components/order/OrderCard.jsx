@@ -140,7 +140,7 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
                     <span className='note-counter'>{note.length}/{MAX_NOTE_LENGTH}</span>
                 </div>
 
-                <p className='lead-time'>{readyEstimateText()} (2-5 ימי עסקים)</p>
+                <p className='lead-time'>{readyEstimateText()}</p>
 
                 <div className='btns'>
                     <button className='btn btn-ghost' onClick={() => { deleteOrder(order.id) }}>
