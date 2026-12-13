@@ -3,7 +3,9 @@ package com.example.security.controller;
 import com.example.security.model.AuthenticationRequest;
 import com.example.security.model.AuthenticationResponse;
 import com.example.security.model.GoogleAuthRequest;
+import com.example.security.service.AccountLockedException;
 import com.example.security.service.AuthenticationService;
+import com.example.security.service.LoginAttemptService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,11 @@ public class AuthenticationController {
         try {
             AuthenticationResponse authResponse = authenticationService.createAuthenticationToken(authenticationRequest);
             return ResponseEntity.ok(authResponse);
+        } catch (AccountLockedException e) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(
+                    "בוצעו יותר מדי ניסיונות כניסה כושלים, ולכן הכניסה לחשבון נחסמה. אפשר לנסות שוב בעוד "
+                            + LoginAttemptService.describe(e.getRemainingMillis())
+                            + ", או לאפס סיסמה דרך \"שכחתי סיסמה\".");
         } catch (BadCredentialsException e) {
             // 403 (not 401) - a 401 response body to a POST trips a known JDK HttpURLConnection
             // bug ("cannot retry due to server authentication, in streaming mode") in Java HTTP

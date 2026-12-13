@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -36,18 +37,36 @@ public class AuthenticationService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private LoginAttemptService loginAttemptService;
+
     @Value("${google.client-id}")
     private String googleClientId;
 
     public AuthenticationResponse createAuthenticationToken(AuthenticationRequest authenticationRequest) throws Exception {
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(authenticationRequest.getEmail());
-        if (userDetails.getPassword() == null || userDetails.getPassword().isEmpty()) {
-            throw new BadCredentialsException("This account uses Google Sign-In. Please continue with Google.");
+        String email = authenticationRequest.getEmail();
+        // Throws AccountLockedException (answered with 429) while the account is locked.
+        loginAttemptService.assertNotLocked(email);
+        try {
+            UserDetails userDetails;
+            try {
+                userDetails = customUserDetailsService.loadUserByUsername(email);
+            } catch (UsernameNotFoundException e) {
+                // Same answer as a wrong password, so nobody can tell which emails exist.
+                throw new BadCredentialsException("Incorrect email or password");
+            }
+            if (userDetails.getPassword() == null || userDetails.getPassword().isEmpty()) {
+                throw new BadCredentialsException("This account uses Google Sign-In. Please continue with Google.");
+            }
+            if (!passwordEncoder.matches(authenticationRequest.getPassword(), userDetails.getPassword())) {
+                throw new BadCredentialsException("Incorrect password");
+            }
+            loginAttemptService.recordSuccess(email);
+            return new AuthenticationResponse(jwtUtil.generateToken(userDetails));
+        } catch (BadCredentialsException e) {
+            loginAttemptService.recordFailure(email);
+            throw e;
         }
-        if (!passwordEncoder.matches(authenticationRequest.getPassword(), userDetails.getPassword())) {
-            throw new BadCredentialsException("Incorrect password");
-        }
-        return new AuthenticationResponse(jwtUtil.generateToken(userDetails));
     }
 
     public AuthenticationResponse createAuthenticationTokenFromGoogle(GoogleAuthRequest googleAuthRequest) throws Exception {

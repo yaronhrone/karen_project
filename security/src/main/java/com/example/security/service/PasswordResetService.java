@@ -29,6 +29,8 @@ public class PasswordResetService {
     private MailService mailService;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private LoginAttemptService loginAttemptService;
 
     @Value("${password-reset.token-expiry-minutes}")
     private int tokenExpiryMinutes;
@@ -108,6 +110,7 @@ public class PasswordResetService {
 
         userRepository.updatePassword(token.getUserEmail(), passwordEncoder.encode(newPassword));
         tokenRepository.markUsed(tokenHash, Timestamp.from(Instant.now()));
+        loginAttemptService.clear(token.getUserEmail());
         return true;
     }
 

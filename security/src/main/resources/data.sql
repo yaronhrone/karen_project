@@ -63,6 +63,11 @@ CREATE TABLE coupon_uses (
     UNIQUE (code, user_email)
 );
 INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENWEB', 10, DATE '2026-12-31');
+CREATE TABLE login_attempts (
+    email VARCHAR(255) PRIMARY KEY,
+    failed_count INT NOT NULL DEFAULT 0,
+    locked_until_ms BIGINT NOT NULL DEFAULT 0
+);
 CREATE TABLE favorites (
     user_email VARCHAR(255) NOT NULL,
     item_id INT NOT NULL,

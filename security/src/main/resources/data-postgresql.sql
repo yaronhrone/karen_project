@@ -95,6 +95,15 @@ CREATE TABLE IF NOT EXISTS order_items (
 -- later renamed or deleted). NULL for every ordinary product line.
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS composition TEXT;
 
+-- Wrong-password counter per email (see LoginAttemptService): after 5 wrong
+-- passwords the account is locked for 5 hours. Epoch milliseconds, so there
+-- is no time-zone question.
+CREATE TABLE IF NOT EXISTS login_attempts (
+    email VARCHAR(255) PRIMARY KEY,
+    failed_count INT NOT NULL DEFAULT 0,
+    locked_until_ms BIGINT NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS favorites (
     user_email VARCHAR(255) NOT NULL,
     item_id INT NOT NULL,
@@ -118,10 +127,9 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     FOREIGN KEY (user_email) REFERENCES users (email)
 );
 
--- Local dev/test seed accounts only. See data.sql (the H2/default variant) for
--- the full explanation - same placeholders, same hashes.
-INSERT INTO users (first_name, last_name, email, phone, address, password, role, auth_provider) VALUES
-('Test', 'User', 'user1@example.com', '0500000001', '1 Example St', '$2a$10$24P9JHWZJm8yRsJRpP4a.e11OvU9ynMvz6XAKJOrxl8Nhph7mojJ2', 'USER', 'LOCAL'),
-('Test', 'Admin', 'admin1@example.com', '0500000002', '2 Example St', '$2a$10$K78Qy75RrDNQcAolPojuM.sI.otXpP23xhZYJ7p2fXrIMoI.k2ehO', 'ADMIN', 'LOCAL'),
-('Test', 'Admin', 'admin2@example.com', '0500000003', '3 Example St', '$2a$10$bsK1s9DDupJJV0W6B.BrH.IitOJPFUsnyq.K2/iIH3sPL/lAkYvde', 'ADMIN', 'LOCAL')
-ON CONFLICT (email) DO NOTHING;
+-- No seed accounts here on purpose. This file runs on EVERY start of the
+-- production database, and it used to insert test accounts (two of them
+-- ADMIN) whose password hashes sit in this public repo - anyone could try to
+-- crack them offline and log in as an admin. They were deleted from
+-- production on 2026-12-14. For local development, register a user through
+-- the site and set role = 'ADMIN' on it in your own local database.

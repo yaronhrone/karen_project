@@ -43,7 +43,12 @@ function Login() {
             await loging({ email: email, password: password });
             await goToHomeAfterLogin();
         } catch (err) {
-            setError('אימייל או סיסמה שגויים');
+            // 429: too many wrong passwords - the server's message says how long to wait.
+            if (err.response?.status === 429 && typeof err.response.data === 'string') {
+                setError(err.response.data);
+            } else {
+                setError('אימייל או סיסמה שגויים');
+            }
 
         }
     }
