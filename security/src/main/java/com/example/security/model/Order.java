@@ -27,6 +27,14 @@ public class Order {
     private String note;
     @JsonProperty("total_price")
     private BigDecimal totalPrice;
+    // Coupon the order used and the percent that applied (null: none). The
+    // subtotal is the price before the discount - computed for display, not stored.
+    @JsonProperty("coupon_code")
+    private String couponCode;
+    @JsonProperty("discount_percent")
+    private Integer discountPercent;
+    @JsonProperty("subtotal_price")
+    private BigDecimal subtotalPrice;
     @JsonProperty("address_shipping")
     private String addressShipping;
     @JsonProperty("order_items")
@@ -135,6 +143,30 @@ public class Order {
 
     public void setTotalPrice(BigDecimal totalPrice) {
         this.totalPrice = totalPrice;
+    }
+
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public void setCouponCode(String couponCode) {
+        this.couponCode = couponCode;
+    }
+
+    public Integer getDiscountPercent() {
+        return discountPercent;
+    }
+
+    public void setDiscountPercent(Integer discountPercent) {
+        this.discountPercent = discountPercent;
+    }
+
+    public BigDecimal getSubtotalPrice() {
+        return subtotalPrice;
+    }
+
+    public void setSubtotalPrice(BigDecimal subtotalPrice) {
+        this.subtotalPrice = subtotalPrice;
     }
 
     @Override

@@ -27,6 +27,10 @@ public class OrderMapper implements RowMapper<Order> {
         order.setSentAt(sentAt != null ? sentAt.toLocalDate() : null);
         // Nullable - only set when the customer wrote a remark.
         order.setNote(rs.getString("note"));
+        // Nullable - only set when the customer applied a coupon.
+        order.setCouponCode(rs.getString("coupon_code"));
+        int discountPercent = rs.getInt("discount_percent");
+        order.setDiscountPercent(rs.wasNull() ? null : discountPercent);
         // Was rs.getDouble()+BigDecimal.valueOf() - a binary float round-trip
         // on a DECIMAL(10,2) money column, unlike OrderItemsMapper/ItemMapper
         // which correctly read the same column type via getBigDecimal().

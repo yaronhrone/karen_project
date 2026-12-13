@@ -50,6 +50,36 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS sent_at TIMESTAMP;
 -- OrderController.updateOrder). Optional; capped at 500 chars in the API.
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS note VARCHAR(500);
 
+-- Discount coupons. An order remembers the coupon it used and the percent
+-- that applied (a snapshot, so the order keeps its price if the coupon is
+-- later edited). coupon_uses makes "once per customer" a database rule: the
+-- UNIQUE key refuses a second use even if two requests arrive together. A
+-- use row only exists for an order that was actually sent, and is removed if
+-- that order is cancelled or deleted.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(50);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_percent INT;
+
+CREATE TABLE IF NOT EXISTS coupons (
+    code VARCHAR(50) PRIMARY KEY,
+    percent INT NOT NULL,
+    valid_until DATE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS coupon_uses (
+    id INT GENERATED ALWAYS AS IDENTITY,
+    code VARCHAR(50) NOT NULL,
+    user_email VARCHAR(255) NOT NULL,
+    order_id INT NOT NULL,
+    used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE (code, user_email)
+);
+
+-- Launch coupon: 10% off, valid through 31.12.2026 (Israel time), once per customer.
+INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENWEB', 10, DATE '2026-12-31')
+ON CONFLICT (code) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS order_items (
     id INT GENERATED ALWAYS AS IDENTITY,
     order_id INT NOT NULL,

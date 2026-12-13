@@ -28,6 +28,7 @@ function OrderFinish({ order }) {
                 {order.ready_at && <h3>מוכן בתאריך: {order.ready_at}</h3>}
                 {order.sent_at && <h3>נשלח בתאריך: {order.sent_at}</h3>}
                 <h3>מחיר כולל: ₪{order.total_price}</h3>
+                {order.coupon_code && <h3>קופון {order.coupon_code}: {order.discount_percent}% הנחה</h3>}
                 {isCancellable && (
                     <p className='cancel-note'>לביטול ההזמנה יש לשלוח הודעת WhatsApp לקרן</p>
                 )}

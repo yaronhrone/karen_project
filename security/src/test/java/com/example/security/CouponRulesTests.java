@@ -1,0 +1,76 @@
+package com.example.security;
+
+import com.example.security.model.Coupon;
+import com.example.security.service.CouponService;
+import org.junit.jupiter.api.Test;
+
+import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// The rules of the OPENWEB launch coupon: 10%, through 31/12/2026, once per customer.
+class CouponRulesTests {
+
+    private static final Coupon OPENWEB = new Coupon("OPENWEB", 10, LocalDate.of(2026, 12, 31), true);
+
+    private static Coupon check(Coupon coupon, boolean used, LocalDate today) throws Exception {
+        Method check = CouponService.class.getDeclaredMethod("check", Coupon.class, boolean.class, LocalDate.class);
+        check.setAccessible(true);
+        try {
+            return (Coupon) check.invoke(null, coupon, used, today);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw (Exception) e.getCause();
+        }
+    }
+
+    private static BigDecimal discounted(String subtotal, Integer percent) throws Exception {
+        Class<?> service = Class.forName("com.example.security.service.OrderService");
+        Method method = service.getDeclaredMethod("discounted", BigDecimal.class, Integer.class);
+        method.setAccessible(true);
+        return (BigDecimal) method.invoke(null, new BigDecimal(subtotal), percent);
+    }
+
+    @Test
+    void usableOnTheLastDay() throws Exception {
+        assertThat(check(OPENWEB, false, LocalDate.of(2026, 12, 31))).isEqualTo(OPENWEB);
+    }
+
+    @Test
+    void expiredFromTheNextDay() {
+        assertThatThrownBy(() -> check(OPENWEB, false, LocalDate.of(2027, 1, 1)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("הקופון פג תוקף");
+    }
+
+    @Test
+    void notUsableTwiceByTheSameCustomer() {
+        assertThatThrownBy(() -> check(OPENWEB, true, LocalDate.of(2026, 12, 20)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("כבר השתמשת בקופון הזה");
+    }
+
+    @Test
+    void unknownOrSwitchedOffCodeIsRefused() {
+        assertThatThrownBy(() -> check(null, false, LocalDate.of(2026, 12, 20)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("קוד הקופון לא קיים");
+        Coupon off = new Coupon("OPENWEB", 10, LocalDate.of(2026, 12, 31), false);
+        assertThatThrownBy(() -> check(off, false, LocalDate.of(2026, 12, 20)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage("קוד הקופון לא קיים");
+    }
+
+    @Test
+    void codeIsCaseAndSpaceInsensitive() {
+        assertThat(CouponService.normalize("  openweb ")).isEqualTo("OPENWEB");
+        assertThat(CouponService.normalize(null)).isEmpty();
+    }
+
+    @Test
+    void tenPercentOffIsRoundedToAgorot() throws Exception {
+        assertThat(discounted("200.00", 10)).isEqualByComparingTo("180.00");
+        assertThat(discounted("99.90", 10)).isEqualByComparingTo("89.91");
+        // 10% of 33.35 is 3.335: the discount rounds up to 3.34, so the customer pays 30.01.
+        assertThat(discounted("33.35", 10)).isEqualByComparingTo("30.01");
+        assertThat(discounted("100.00", null)).isEqualByComparingTo("100.00");
+    }
+}

@@ -28,6 +28,9 @@ CREATE TABLE orders (
     sent_at TIMESTAMP,
     -- Optional customer remark attached when the order is sent.
     note VARCHAR(500),
+    -- Coupon the order used and the percent that applied (see the postgres variant).
+    coupon_code VARCHAR(50),
+    discount_percent INT,
     address_shipping VARCHAR(255) NOT NULL,
     total_price DECIMAL(10,2) NOT NULL,
     PRIMARY KEY (id),
@@ -44,6 +47,22 @@ CREATE TABLE order_items (
     PRIMARY KEY (id),
     FOREIGN KEY (order_id) REFERENCES orders (id)
 );
+CREATE TABLE coupons (
+    code VARCHAR(50) PRIMARY KEY,
+    percent INT NOT NULL,
+    valid_until DATE NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE coupon_uses (
+    id INT AUTO_INCREMENT,
+    code VARCHAR(50) NOT NULL,
+    user_email VARCHAR(255) NOT NULL,
+    order_id INT NOT NULL,
+    used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE (code, user_email)
+);
+INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENWEB', 10, DATE '2026-12-31');
 CREATE TABLE favorites (
     user_email VARCHAR(255) NOT NULL,
     item_id INT NOT NULL,

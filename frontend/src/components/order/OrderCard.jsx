@@ -14,8 +14,23 @@ import { readyEstimateText } from '../../utils/readyEstimate';
 // Matches orders.note VARCHAR(500) and the check in OrderController.
 const MAX_NOTE_LENGTH = 500;
 
-function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOrder }) {
+function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOrder, applyCoupon, removeCoupon }) {
     const [note, setNote] = useState('');
+    const [couponCode, setCouponCode] = useState('');
+    const [couponError, setCouponError] = useState('');
+    const [couponBusy, setCouponBusy] = useState(false);
+    const submitCoupon = async (e) => {
+        e.preventDefault();
+        if (!couponCode.trim() || couponBusy) return;
+        setCouponBusy(true);
+        const error = await applyCoupon(couponCode.trim());
+        setCouponBusy(false);
+        setCouponError(error || '');
+        if (!error) setCouponCode('');
+    };
+    const discountAmount = order.coupon_code && order.subtotal_price != null
+        ? (Number(order.subtotal_price) - Number(order.total_price)).toFixed(2)
+        : null;
     // Defensive - a "TypeError: .map is not a function" crashed this whole
     // page (before the ErrorBoundary existed to at least catch it) on an
     // order whose order_items apparently wasn't an array at render time.
@@ -71,6 +86,41 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
                         </div>
                     ))}
                 </div>
+
+                {applyCoupon && (
+                    <div className='orderCoupon'>
+                        {order.coupon_code ? (
+                            <div className='coupon-applied'>
+                                <span>קופון <strong>{order.coupon_code}</strong> ({order.discount_percent}% הנחה) הופעל</span>
+                                <button type='button' className='btn btn-ghost' onClick={removeCoupon}>הסרה</button>
+                            </div>
+                        ) : (
+                            <form onSubmit={submitCoupon}>
+                                <label htmlFor={`order-coupon-${order.id}`}>יש לך קוד קופון?</label>
+                                <div className='coupon-row'>
+                                    <input
+                                        id={`order-coupon-${order.id}`}
+                                        type='text'
+                                        autoComplete='off'
+                                        maxLength={50}
+                                        placeholder="הזינו קוד"
+                                        value={couponCode}
+                                        onChange={(e) => setCouponCode(e.target.value)}
+                                    />
+                                    <button type='submit' className='btn btn-ghost' disabled={couponBusy || !couponCode.trim()}>הפעלה</button>
+                                </div>
+                                {couponError && <p className='coupon-error' role='alert'>{couponError}</p>}
+                            </form>
+                        )}
+                    </div>
+                )}
+
+                {discountAmount !== null && (
+                    <div className='orderDiscount'>
+                        <span>סכום לפני הנחה: ₪{order.subtotal_price}</span>
+                        <span>הנחת קופון: -₪{discountAmount}</span>
+                    </div>
+                )}
 
                 <div className='orderTotal'>
                     <span className='label'>סה"כ לתשלום</span>

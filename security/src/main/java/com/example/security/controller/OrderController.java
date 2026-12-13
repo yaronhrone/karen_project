@@ -2,6 +2,7 @@ package com.example.security.controller;
 
 
 import com.example.security.model.AddBoxRequest;
+import com.example.security.model.CouponRequest;
 import com.example.security.model.Order;
 import com.example.security.model.ProductRequest;
 import com.example.security.model.SendOrderRequest;
@@ -89,6 +90,31 @@ public class OrderController {
         }
     }
 
+    // Coupons are for signed-in customers only: like every /order endpoint,
+    // this needs a logged-in user, and the once-per-customer rule is by account.
+    @PostMapping("/coupon")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<String> applyCoupon(Authentication authentication, @RequestBody(required = false) CouponRequest request) {
+        try {
+            return ResponseEntity.ok().body(orderService.applyCoupon(authentication.getName(), request == null ? null : request.code()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/coupon")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<String> removeCoupon(Authentication authentication) {
+        try {
+            return ResponseEntity.ok().body(orderService.removeCoupon(authentication.getName()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
     @GetMapping
     @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
     public ResponseEntity<List<Order>> getOrder(Authentication authentication) {
@@ -119,6 +145,9 @@ public class OrderController {
         }  catch (OutOfStockException e) {
             // 409: the order is fine, the shop just ran out of something in it.
             return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+        }  catch (IllegalArgumentException e) {
+            // e.g. the coupon on the order is no longer valid.
+            return ResponseEntity.badRequest().body(e.getMessage());
         }  catch (Exception e) {
             return new ResponseEntity(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }

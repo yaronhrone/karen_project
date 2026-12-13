@@ -172,6 +172,14 @@ export const removeItemFromOrder = (id) => {
 export const updateOrder = (note) => {
     return axios.put(`${BASE_URL}/order`, { note }, { headers: getAuthHeader() });
 }
+// Coupons: only for a signed-in customer, applied to the open order. The
+// server checks the code and answers 400 with a sentence to show the customer.
+export const applyCouponToOrder = (code) => {
+    return axios.post(`${BASE_URL}/order/coupon`, { code }, { headers: getAuthHeader() });
+}
+export const removeCouponFromOrder = () => {
+    return axios.delete(`${BASE_URL}/order/coupon`, { headers: getAuthHeader() });
+}
 export const deleteOrderById = (id) => {
     return axios.delete(`${BASE_URL}/order/${id}` ,  { headers: getAuthHeader() })
 }

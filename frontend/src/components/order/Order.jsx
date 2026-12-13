@@ -6,7 +6,7 @@ import UserContext from '../../contexts/UserContext';
 import { useNavigate } from 'react-router-dom';
 import OrderFinish from './OrderFinish';
 import './Order.css';
-import { addItemToOrder, deleteOrderById, removeBoxFromOrder, removeItemFromOrder, updateOrder } from '../../service/apiService';
+import { addItemToOrder, applyCouponToOrder, deleteOrderById, removeBoxFromOrder, removeCouponFromOrder, removeItemFromOrder, updateOrder } from '../../service/apiService';
 import { cartContext } from '../../contexts/CartContext';
 import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import ChocolateLoader from '../common/ChocolateLoader';
@@ -132,6 +132,25 @@ const remove = async (id) => {
             }
         };
     }
+    // Returns the sentence to show under the coupon box, or null when it worked.
+    const applyCoupon = async (code) => {
+        try {
+            await applyCouponToOrder(code);
+            await fetchOrders();
+            return null;
+        } catch (err) {
+            if (err.code === "ERR_NETWORK") {
+                return "שגיאת רשת: בדוק/י את החיבור לאינטרנט ונסה/י שוב.";
+            }
+            return typeof err.response?.data === 'string' && err.response.data ? err.response.data : "לא הצלחנו להפעיל את הקופון, נסו שוב";
+        }
+    };
+    const removeCoupon = async () => {
+        try {
+            await removeCouponFromOrder();
+            fetchOrders();
+        } catch (err) {}
+    };
     const deleteOrder = async (id) => {
         try {
             await deleteOrderById(id);
@@ -212,6 +231,7 @@ const remove = async (id) => {
               {lastOrder.status === "OPEN" ?
                 <div>
                   <h2> הזמנות שלי</h2>
+                  {errorFromServer && <p className='order-error' role='alert'>{errorFromServer}</p>}
                   <OrderCard
                     key={lastOrder.id}
                     order={lastOrder}
@@ -221,6 +241,8 @@ const remove = async (id) => {
                     editBox={editOrderBox}
                     deleteOrder={deleteOrder}
                     sendOrder={sendOrder}
+                    applyCoupon={applyCoupon}
+                    removeCoupon={removeCoupon}
 
                   />
                 </div>

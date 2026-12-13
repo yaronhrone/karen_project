@@ -4,11 +4,13 @@ package com.example.security.service;
 import com.example.security.model.*;
 import com.example.security.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -26,6 +28,8 @@ public class OrderService {
     private ItemService itemService;
     @Autowired
     private WhatsAppNotificationService whatsAppNotificationService;
+    @Autowired
+    private CouponService couponService;
 
     // Admin's order board (AdminOrders.jsx groups these 3 into their own
     // sections client-side: RECEIVED = "open", IN_PROGRESS = "in prep",
@@ -315,7 +319,51 @@ public class OrderService {
     // order's own items instead.
     private void updateOrderTotal(int orderId) {
         List<OrderItem> items = allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(orderId));
-        orderRepository.updateTotalPriceInOrder(calculateTotalPrice(items), orderId);
+        Order order = orderRepository.getOrderById(orderId);
+        Integer percent = order == null ? null : order.getDiscountPercent();
+        orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent), orderId);
+    }
+
+    // The price after taking `percent` off (rounded to agorot, half up).
+    static BigDecimal discounted(BigDecimal subtotal, Integer percent) {
+        if (percent == null || percent <= 0) {
+            return subtotal;
+        }
+        BigDecimal off = subtotal.multiply(BigDecimal.valueOf(percent)).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return subtotal.subtract(off);
+    }
+
+    // Fills in what the customer is shown for an order whose lines are loaded:
+    // the price before the discount, and the total after it.
+    private void priceOrder(Order order) {
+        BigDecimal subtotal = calculateTotalPrice(order.getOrderItems());
+        order.setSubtotalPrice(subtotal);
+        order.setTotalPrice(discounted(subtotal, order.getDiscountPercent()));
+    }
+
+    // Puts a coupon on the customer's open order. Everything is decided here:
+    // the code must exist, be in date and not already used by this customer.
+    public String applyCoupon(String email, String code) {
+        List<Order> openOrders = orderRepository.getAllOrderOpen(email);
+        if (openOrders.isEmpty()) {
+            throw new IllegalArgumentException("אין הזמנה פתוחה - הוסיפו מוצרים לעגלה ואז הזינו את הקופון");
+        }
+        Coupon coupon = couponService.requireUsable(code, email);
+        int orderId = openOrders.getFirst().getId();
+        orderRepository.setCoupon(orderId, coupon.code(), coupon.percent());
+        updateOrderTotal(orderId);
+        return "Coupon applied successfully";
+    }
+
+    public String removeCoupon(String email) {
+        List<Order> openOrders = orderRepository.getAllOrderOpen(email);
+        if (openOrders.isEmpty()) {
+            return "Order not found";
+        }
+        int orderId = openOrders.getFirst().getId();
+        orderRepository.clearCoupon(orderId);
+        updateOrderTotal(orderId);
+        return "Coupon removed successfully";
     }
     public String removeItemFromOrder(String email ,int productId) {
         if (orderRepository.getAllOrderOpen(email).isEmpty()) {
@@ -352,12 +400,42 @@ public class OrderService {
         if (openOrders.isEmpty()) {
             return result;
         }
-        int orderId = openOrders.getFirst().getId();
+        Order open = openOrders.getFirst();
+        int orderId = open.getId();
+        String couponCode = open.getCouponCode();
+        // A coupon applied earlier may have expired (or been used) since - drop it
+        // and tell the customer the price changed, rather than sending at a price
+        // they did not see.
+        if (couponCode != null) {
+            try {
+                couponService.requireUsable(couponCode, email);
+            } catch (IllegalArgumentException e) {
+                orderRepository.clearCoupon(orderId);
+                updateOrderTotal(orderId);
+                throw new IllegalArgumentException(e.getMessage() + " - הוא הוסר מההזמנה והמחיר עודכן. אפשר לשלוח שוב");
+            }
+        }
         List<StockLine> stockLines = toStockLines(stockNeeds(orderRepository.getOrderItemsByOrderId(orderId)));
         if (orderRepository.markOrderReceived(orderId, cleanNote) == 0) {
             return result;
         }
-        takeStockOrRevert(orderId, stockLines);
+        if (couponCode != null) {
+            try {
+                couponService.recordUse(couponCode, email, orderId);
+            } catch (DuplicateKeyException e) {
+                // Used by this customer in the meantime (a second tab, say).
+                orderRepository.revertOrderToOpen(orderId);
+                orderRepository.clearCoupon(orderId);
+                updateOrderTotal(orderId);
+                throw new IllegalArgumentException("כבר השתמשת בקופון הזה - הוא הוסר מההזמנה והמחיר עודכן. אפשר לשלוח שוב");
+            }
+        }
+        try {
+            takeStockOrRevert(orderId, stockLines);
+        } catch (RuntimeException e) {
+            couponService.releaseUse(orderId);
+            throw e;
+        }
 
         // Notify Keren over WhatsApp that a new order came in, so she isn't
         // relying on manually checking Admin for it. A failure here (GreenAPI
@@ -371,6 +449,7 @@ public class OrderService {
                     .orElse(null);
             if (justSent != null) {
                 justSent.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(justSent.getId())));
+                priceOrder(justSent);
                 CustomUser customer = userService.getUserByEmail(email);
                 whatsAppNotificationService.sendNewOrderNotification(justSent, customer);
             }
@@ -410,6 +489,9 @@ public class OrderService {
         if (before != null && !"CANCELLED".equals(before.getStatus().name())) {
             restoreStockOf(before);
         }
+        if ("CANCELLED".equals(newStatus)) {
+            couponService.releaseUse(orderId);
+        }
         return "Order status updated successfully";
     }
 
@@ -420,7 +502,7 @@ public class OrderService {
         List<Order> orders = orderRepository.getOrdersByStatuses(ADMIN_BOARD_STATUSES);
         for (Order order : orders) {
             order.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(order.getId())));
-            order.setTotalPrice(calculateTotalPrice(order.getOrderItems()));
+            priceOrder(order);
         }
         return orders;
     }
@@ -435,7 +517,7 @@ public class OrderService {
             return null;
         }
         order.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(order.getId())));
-        order.setTotalPrice(calculateTotalPrice(order.getOrderItems()));
+        priceOrder(order);
         return order;
     }
     public String deleteOrder(int orderId, String callerEmail, boolean isAdmin) {
@@ -447,6 +529,7 @@ public class OrderService {
             return "Not authorized to delete this order";
         }
         restoreStockOf(order);
+        couponService.releaseUse(orderId);
         orderRepository.deleteAllOrderItemsByOrderId(orderId);
         return orderRepository.deleteOrder(orderId);
     }
@@ -454,6 +537,7 @@ public class OrderService {
         List<Order> orders = orderRepository.getAllOrderByEmail(email);
         for (Order order : orders) {
             restoreStockOf(order);
+            couponService.releaseUse(order.getId());
             orderRepository.deleteAllOrderItemsByOrderId(order.getId());
             orderRepository.deleteOrder(order.getId());
 
@@ -466,7 +550,7 @@ public class OrderService {
 for (Order order : orders) {
  order.setOrderItems(  allOrderItemsInfo(
         orderRepository.getOrderItemsByOrderId(order.getId())));
-    order.setTotalPrice(calculateTotalPrice(order.getOrderItems()));
+    priceOrder(order);
 
 }
 

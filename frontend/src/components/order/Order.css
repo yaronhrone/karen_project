@@ -275,3 +275,53 @@
   .orderItem-box .box-actions { flex-direction: column; align-items: stretch; }
   .orderItem-box .box-actions .btn { width: 100%; justify-content: center; }
 }
+
+/* Coupon box, discount lines and error banner in the open order */
+.orderCoupon {
+  padding: 12px 4px 0;
+}
+.orderCoupon label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-heading);
+  font-weight: 600;
+}
+.orderCoupon .coupon-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.orderCoupon input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-accent-soft);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.orderCoupon input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.orderCoupon .coupon-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-success);
+}
+.orderCoupon .coupon-error,
+.order-error {
+  color: var(--color-danger);
+  margin: 6px 0 0;
+}
+.orderDiscount {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 4px 0;
+  color: var(--color-text-muted);
+}

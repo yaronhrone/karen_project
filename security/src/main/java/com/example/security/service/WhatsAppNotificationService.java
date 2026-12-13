@@ -74,6 +74,10 @@ public class WhatsAppNotificationService {
                 }
             }
         }
+        if (order.getCouponCode() != null && order.getSubtotalPrice() != null) {
+            sb.append("\nלפני הנחה: ₪").append(order.getSubtotalPrice());
+            sb.append("\nקופון ").append(order.getCouponCode()).append(" (").append(order.getDiscountPercent()).append("% הנחה)");
+        }
         sb.append("\nסה\"כ: ₪").append(order.getTotalPrice());
         // Optional remark the customer typed when sending the order.
         if (order.getNote() != null && !order.getNote().isBlank()) {
