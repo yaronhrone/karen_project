@@ -111,6 +111,8 @@ green-api:
   id-instance: ${GREEN_API_ID_INSTANCE:PASTE_YOUR_GREEN_API_ID_INSTANCE_HERE}
   api-token-instance: ${GREEN_API_TOKEN_INSTANCE:PASTE_YOUR_GREEN_API_TOKEN_HERE}
   keren-phone: ${KEREN_WHATSAPP_NUMBER:PASTE_KEREN_PHONE_HERE}
+  # Optional - only when GreenAPI shows a different host than the one derived from the instance id.
+  api-url: ${GREEN_API_URL:}
 
 # How long a "forgot password" email link stays valid - see
 # PasswordResetService. Long enough to receive/open the email (possibly on

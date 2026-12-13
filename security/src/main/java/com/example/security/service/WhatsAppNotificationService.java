@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+
 @Service
 public class WhatsAppNotificationService {
     @Autowired
@@ -21,6 +23,22 @@ public class WhatsAppNotificationService {
     private String apiTokenInstance;
     @Value("${green-api.keren-phone}")
     private String kerenPhone;
+    // Optional: the exact host GreenAPI shows for the instance (GREEN_API_URL).
+    // Left empty, it is worked out from the instance id.
+    @Value("${green-api.api-url:}")
+    private String apiUrlOverride;
+
+    // Which host to call. An instance id starting 110x is an old instance that
+    // uses api.green-api.com; every newer one uses https://<first four digits>.api.greenapi.com.
+    static URI apiBaseUrl(String idInstance, String override) {
+        if (override != null && !override.isBlank()) {
+            return URI.create(override.trim());
+        }
+        if (idInstance == null || idInstance.length() < 4 || idInstance.startsWith("110")) {
+            return URI.create("https://api.green-api.com");
+        }
+        return URI.create("https://" + idInstance.substring(0, 4) + ".api.greenapi.com");
+    }
 
     // These three env vars aren't set up yet (Yaron still needs to create the
     // GreenAPI account/instance himself) - application.yaml defaults them to
@@ -45,7 +63,7 @@ public class WhatsAppNotificationService {
 
         String chatId = kerenPhone + "@c.us";
         String message = buildMessage(order, customer);
-        greenApiClient.sendMessage(idInstance, apiTokenInstance, new GreenApiMessageRequest(chatId, message));
+        greenApiClient.sendMessage(apiBaseUrl(idInstance, apiUrlOverride), idInstance, apiTokenInstance, new GreenApiMessageRequest(chatId, message));
     }
 
     private String buildMessage(Order order, CustomUser customer) {
