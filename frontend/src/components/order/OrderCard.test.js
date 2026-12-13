@@ -30,9 +30,9 @@ test('shows the sentence the server gave when the coupon is refused', async () =
 });
 
 test('shows the price before and after the discount once a coupon is applied', () => {
-    renderCard({ ...baseOrder, total_price: '180.00', subtotal_price: '200.00', coupon_code: 'OPENWEB', discount_percent: 10 });
+    renderCard({ ...baseOrder, total_price: 180, subtotal_price: 200, coupon_code: 'OPENWEB', discount_percent: 10 });
     expect(screen.getByText('OPENWEB')).toBeInTheDocument();
-    expect(screen.getByText('סכום לפני הנחה: ₪200.00')).toBeInTheDocument();
-    expect(screen.getByText('הנחת קופון: -₪20.00')).toBeInTheDocument();
+    expect(screen.getByText('סכום לפני הנחה: ₪200')).toBeInTheDocument();
+    expect(screen.getByText('הנחת קופון: -₪20')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('הזינו קוד')).not.toBeInTheDocument();
 });

@@ -324,13 +324,15 @@ public class OrderService {
         orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent), orderId);
     }
 
-    // The price after taking `percent` off (rounded to agorot, half up).
+    // The price after taking `percent` off, cut down to a whole shekel (no
+    // agorot) - always in the customer's favour, so "10% off" is never less
+    // than 10%. Prices without a coupon are left exactly as they are.
     static BigDecimal discounted(BigDecimal subtotal, Integer percent) {
         if (percent == null || percent <= 0) {
             return subtotal;
         }
         BigDecimal off = subtotal.multiply(BigDecimal.valueOf(percent)).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return subtotal.subtract(off);
+        return subtotal.subtract(off).setScale(0, RoundingMode.DOWN).setScale(2);
     }
 
     // Fills in what the customer is shown for an order whose lines are loaded:

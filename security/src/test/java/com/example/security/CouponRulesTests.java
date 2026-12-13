@@ -66,11 +66,17 @@ class CouponRulesTests {
     }
 
     @Test
-    void tenPercentOffIsRoundedToAgorot() throws Exception {
+    void priceAfterTenPercentIsCutDownToWholeShekels() throws Exception {
         assertThat(discounted("200.00", 10)).isEqualByComparingTo("180.00");
-        assertThat(discounted("99.90", 10)).isEqualByComparingTo("89.91");
-        // 10% of 33.35 is 3.335: the discount rounds up to 3.34, so the customer pays 30.01.
-        assertThat(discounted("33.35", 10)).isEqualByComparingTo("30.01");
-        assertThat(discounted("100.00", null)).isEqualByComparingTo("100.00");
+        assertThat(discounted("108.00", 10)).isEqualByComparingTo("97.00");   // 97.20
+        assertThat(discounted("54.00", 10)).isEqualByComparingTo("48.00");    // 48.60
+        assertThat(discounted("99.90", 10)).isEqualByComparingTo("89.00");    // 89.91
+        assertThat(discounted("1.00", 10)).isEqualByComparingTo("0.00");      // 0.90 - never more than the price
+    }
+
+    @Test
+    void aPriceWithoutACouponIsNotRounded() throws Exception {
+        assertThat(discounted("99.90", null)).isEqualByComparingTo("99.90");
+        assertThat(discounted("99.90", 0)).isEqualByComparingTo("99.90");
     }
 }

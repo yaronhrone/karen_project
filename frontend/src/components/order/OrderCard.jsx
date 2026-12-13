@@ -29,7 +29,7 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
         if (!error) setCouponCode('');
     };
     const discountAmount = order.coupon_code && order.subtotal_price != null
-        ? (Number(order.subtotal_price) - Number(order.total_price)).toFixed(2)
+        ? Number((Number(order.subtotal_price) - Number(order.total_price)).toFixed(2))
         : null;
     // Defensive - a "TypeError: .map is not a function" crashed this whole
     // page (before the ErrorBoundary existed to at least catch it) on an
