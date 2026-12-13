@@ -7,6 +7,14 @@
 # happens in GitHub Actions instead, where resources are plentiful.
 name: karen-project
 
+# Docker keeps every container's log forever by default and the 12GB disk has
+# no other limit - cap each container at 3 x 10MB so logs can never fill it.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # The three app services below already lose their host port publish in
   # prod - this one was missing the same override, so the base file's
@@ -14,16 +22,19 @@ services:
   # rule (outside this repo) standing between it and anyone who finds it.
   postgres:
     ports: !reset []
+    logging: *default-logging
 
   # Product catalog cache - internal-only, no legitimate reason for it to
   # ever be reachable from outside the compose network, same reasoning as
   # postgres above.
   redis:
     ports: !reset []
+    logging: *default-logging
 
   items-service:
     image: ghcr.io/yaronhrone/karen-project-items-service:latest
     build: !reset null
+    logging: *default-logging
     # No longer reachable directly from the internet - only the proxy
     # service is, and it reaches this over the internal compose network by
     # service name, same as always.
@@ -32,11 +43,13 @@ services:
   users-service:
     image: ghcr.io/yaronhrone/karen-project-users-service:latest
     build: !reset null
+    logging: *default-logging
     ports: !reset []
 
   frontend:
     image: ghcr.io/yaronhrone/karen-project-frontend:latest
     build: !reset null
+    logging: *default-logging
     ports: !reset []
 
   # Single public entry point (80/443) for the whole app - HTTPS via
@@ -46,6 +59,7 @@ services:
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "80:80"
       - "443:443"
