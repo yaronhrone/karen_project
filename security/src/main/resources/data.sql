@@ -31,6 +31,7 @@ CREATE TABLE orders (
     -- Coupon the order used and the percent that applied (see the postgres variant).
     coupon_code VARCHAR(50),
     discount_percent INT,
+    discount_amount DECIMAL(10,2),
     address_shipping VARCHAR(255) NOT NULL,
     total_price DECIMAL(10,2) NOT NULL,
     PRIMARY KEY (id),
@@ -51,7 +52,12 @@ CREATE TABLE coupons (
     code VARCHAR(50) PRIMARY KEY,
     percent INT NOT NULL,
     valid_until DATE NOT NULL,
-    active BOOLEAN NOT NULL DEFAULT TRUE
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+    valid_from DATE,
+    max_uses_per_customer INT NOT NULL DEFAULT 1,
+    max_total_uses INT,
+    description VARCHAR(200)
 );
 CREATE TABLE coupon_uses (
     id INT AUTO_INCREMENT,
@@ -59,8 +65,7 @@ CREATE TABLE coupon_uses (
     user_email VARCHAR(255) NOT NULL,
     order_id INT NOT NULL,
     used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    UNIQUE (code, user_email)
+    PRIMARY KEY (id)
 );
 INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENING10', 10, DATE '2026-12-31');
 CREATE TABLE login_attempts (

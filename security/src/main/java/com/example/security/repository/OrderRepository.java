@@ -51,13 +51,15 @@ public class OrderRepository {
     }
 
     // Only an OPEN order (the cart) can take or lose a coupon.
-    public void setCoupon(int orderId, String code, int percent) {
-        String sql = "UPDATE " + ORDER_TABLE + " SET coupon_code = ?, discount_percent = ? WHERE id = ? AND order_status = 'OPEN'";
-        jdbcTemplate.update(sql, code, percent, orderId);
+    // A coupon is percent OR a fixed amount: the one that does not apply is stored as NULL.
+    public void setCoupon(int orderId, String code, int percent, java.math.BigDecimal amount) {
+        String sql = "UPDATE " + ORDER_TABLE + " SET coupon_code = ?, discount_percent = ?, discount_amount = ? WHERE id = ? AND order_status = 'OPEN'";
+        jdbcTemplate.update(sql, code, percent > 0 ? percent : null,
+                amount != null && amount.signum() > 0 ? amount : null, orderId);
     }
 
     public void clearCoupon(int orderId) {
-        String sql = "UPDATE " + ORDER_TABLE + " SET coupon_code = NULL, discount_percent = NULL WHERE id = ? AND order_status = 'OPEN'";
+        String sql = "UPDATE " + ORDER_TABLE + " SET coupon_code = NULL, discount_percent = NULL, discount_amount = NULL WHERE id = ? AND order_status = 'OPEN'";
         jdbcTemplate.update(sql, orderId);
     }
 

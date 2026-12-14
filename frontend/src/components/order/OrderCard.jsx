@@ -1,3 +1,4 @@
+import { discountLabel } from '../../utils/discountLabel';
 import React, { useState } from 'react'
 import './Order.css';
 import AddIcon from '@mui/icons-material/Add';
@@ -91,7 +92,7 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
                     <div className='orderCoupon'>
                         {order.coupon_code ? (
                             <div className='coupon-applied'>
-                                <span>קופון <strong>{order.coupon_code}</strong> ({order.discount_percent}% הנחה) הופעל</span>
+                                <span>קופון <strong>{order.coupon_code}</strong> ({discountLabel(order)}) הופעל</span>
                                 <button type='button' className='btn btn-ghost' onClick={removeCoupon}>הסרה</button>
                             </div>
                         ) : (

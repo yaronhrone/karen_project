@@ -33,6 +33,9 @@ public class Order {
     private String couponCode;
     @JsonProperty("discount_percent")
     private Integer discountPercent;
+    // Fixed shekels off, for a fixed-amount coupon (then discountPercent is null).
+    @JsonProperty("discount_amount")
+    private java.math.BigDecimal discountAmount;
     @JsonProperty("subtotal_price")
     private BigDecimal subtotalPrice;
     @JsonProperty("address_shipping")
@@ -155,6 +158,14 @@ public class Order {
 
     public Integer getDiscountPercent() {
         return discountPercent;
+    }
+
+    public java.math.BigDecimal getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(java.math.BigDecimal discountAmount) {
+        this.discountAmount = discountAmount;
     }
 
     public void setDiscountPercent(Integer discountPercent) {

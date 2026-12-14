@@ -10,6 +10,7 @@ function AdminNav() {
         <div className='admin-nav'>
             <CustomLink to="/admin/orders">הזמנות</CustomLink>
             <CustomLink to="/admin/products">מוצרים</CustomLink>
+            <CustomLink to="/admin/coupons">קופונים</CustomLink>
             <CustomLink to="/admin/users">משתמשים</CustomLink>
         </div>
     )

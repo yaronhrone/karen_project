@@ -17,10 +17,14 @@ class CouponRulesTests {
     private static final Coupon OPENING10 = new Coupon("OPENING10", 10, LocalDate.of(2026, 12, 31), true);
 
     private static Coupon check(Coupon coupon, boolean used, LocalDate today) throws Exception {
-        Method check = CouponService.class.getDeclaredMethod("check", Coupon.class, boolean.class, LocalDate.class);
+        return check(coupon, used ? 1 : 0, 0, today);
+    }
+
+    private static Coupon check(Coupon coupon, int usedByCustomer, int usedInTotal, LocalDate today) throws Exception {
+        Method check = CouponService.class.getDeclaredMethod("check", Coupon.class, int.class, int.class, LocalDate.class);
         check.setAccessible(true);
         try {
-            return (Coupon) check.invoke(null, coupon, used, today);
+            return (Coupon) check.invoke(null, coupon, usedByCustomer, usedInTotal, today);
         } catch (java.lang.reflect.InvocationTargetException e) {
             throw (Exception) e.getCause();
         }

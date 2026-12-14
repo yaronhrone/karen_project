@@ -321,13 +321,23 @@ public class OrderService {
         List<OrderItem> items = allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(orderId));
         Order order = orderRepository.getOrderById(orderId);
         Integer percent = order == null ? null : order.getDiscountPercent();
-        orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent), orderId);
+        BigDecimal amount = order == null ? null : order.getDiscountAmount();
+        orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent, amount), orderId);
     }
 
     // The price after taking `percent` off, cut down to a whole shekel (no
     // agorot) - always in the customer's favour, so "10% off" is never less
     // than 10%. Prices without a coupon are left exactly as they are.
     static BigDecimal discounted(BigDecimal subtotal, Integer percent) {
+        return discounted(subtotal, percent, null);
+    }
+
+    // `amount` is a fixed number of shekels off (a different kind of coupon
+    // from `percent`; an order has one or the other). Never below zero.
+    static BigDecimal discounted(BigDecimal subtotal, Integer percent, BigDecimal amount) {
+        if (amount != null && amount.signum() > 0) {
+            return subtotal.subtract(amount).max(BigDecimal.ZERO).setScale(0, RoundingMode.DOWN).setScale(2);
+        }
         if (percent == null || percent <= 0) {
             return subtotal;
         }
@@ -340,7 +350,7 @@ public class OrderService {
     private void priceOrder(Order order) {
         BigDecimal subtotal = calculateTotalPrice(order.getOrderItems());
         order.setSubtotalPrice(subtotal);
-        order.setTotalPrice(discounted(subtotal, order.getDiscountPercent()));
+        order.setTotalPrice(discounted(subtotal, order.getDiscountPercent(), order.getDiscountAmount()));
     }
 
     // Puts a coupon on the customer's open order. Everything is decided here:
@@ -352,7 +362,7 @@ public class OrderService {
         }
         Coupon coupon = couponService.requireUsable(code, email);
         int orderId = openOrders.getFirst().getId();
-        orderRepository.setCoupon(orderId, coupon.code(), coupon.percent());
+        orderRepository.setCoupon(orderId, coupon.code(), coupon.percent(), coupon.amount());
         updateOrderTotal(orderId);
         return "Coupon applied successfully";
     }

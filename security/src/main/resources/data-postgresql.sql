@@ -76,6 +76,18 @@ CREATE TABLE IF NOT EXISTS coupon_uses (
     UNIQUE (code, user_email)
 );
 
+-- Coupon admin page: fixed-amount coupons, a start date, several uses per
+-- customer, an optional cap on total uses, and a note for Keren.
+-- A coupon is a percent coupon (percent > 0, amount = 0) or a fixed-amount one (amount > 0, percent = 0).
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS amount DECIMAL(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS valid_from DATE;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS max_uses_per_customer INT NOT NULL DEFAULT 1;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS max_total_uses INT;
+ALTER TABLE coupons ADD COLUMN IF NOT EXISTS description VARCHAR(200);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount DECIMAL(10,2);
+-- One use per customer is now a per-coupon setting, enforced in the code.
+ALTER TABLE coupon_uses DROP CONSTRAINT IF EXISTS coupon_uses_code_user_email_key;
+
 -- Launch coupon: 10% off, valid through 31.12.2026 (Israel time), once per customer.
 -- OPENWEB was the first launch code; it is switched off (not deleted) so the
 -- coupon_uses history stays intact. OPENING10 replaces it.

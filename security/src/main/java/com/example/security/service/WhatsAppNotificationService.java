@@ -94,7 +94,9 @@ public class WhatsAppNotificationService {
         }
         if (order.getCouponCode() != null && order.getSubtotalPrice() != null) {
             sb.append("\nלפני הנחה: ₪").append(order.getSubtotalPrice());
-            sb.append("\nקופון ").append(order.getCouponCode()).append(" (").append(order.getDiscountPercent()).append("% הנחה)");
+            sb.append("\nקופון ").append(order.getCouponCode()).append(" (").append(order.getDiscountPercent() != null
+                    ? order.getDiscountPercent() + "% הנחה"
+                    : "₪" + order.getDiscountAmount() + " הנחה").append(")");
         }
         sb.append("\nסה\"כ: ₪").append(order.getTotalPrice());
         // Optional remark the customer typed when sending the order.

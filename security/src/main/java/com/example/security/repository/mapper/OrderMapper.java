@@ -31,6 +31,7 @@ public class OrderMapper implements RowMapper<Order> {
         order.setCouponCode(rs.getString("coupon_code"));
         int discountPercent = rs.getInt("discount_percent");
         order.setDiscountPercent(rs.wasNull() ? null : discountPercent);
+        order.setDiscountAmount(rs.getBigDecimal("discount_amount"));
         // Was rs.getDouble()+BigDecimal.valueOf() - a binary float round-trip
         // on a DECIMAL(10,2) money column, unlike OrderItemsMapper/ItemMapper
         // which correctly read the same column type via getBigDecimal().

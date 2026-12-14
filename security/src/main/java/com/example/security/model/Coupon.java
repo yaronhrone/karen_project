@@ -1,8 +1,22 @@
 package com.example.security.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
-// A discount coupon: `percent` off the whole order, usable through
-// `validUntil` (inclusive, Israel time), once per customer.
-public record Coupon(String code, int percent, LocalDate validUntil, boolean active) {
+// A discount coupon, either `percent` off the whole order or a fixed `amount`
+// in shekels (exactly one of the two is above zero). Usable from `validFrom`
+// (null: already started) through `validUntil`, both inclusive, Israel time.
+// Each customer may use it `maxUsesPerCustomer` times, and `maxTotalUses`
+// (null: unlimited) times by everyone together.
+public record Coupon(String code, int percent, BigDecimal amount, LocalDate validFrom, LocalDate validUntil,
+                     boolean active, int maxUsesPerCustomer, Integer maxTotalUses, String description) {
+
+    // The simple percent coupon: starts now, once per customer, no total cap.
+    public Coupon(String code, int percent, LocalDate validUntil, boolean active) {
+        this(code, percent, BigDecimal.ZERO, null, validUntil, active, 1, null, null);
+    }
+
+    public boolean isFixedAmount() {
+        return amount != null && amount.signum() > 0;
+    }
 }

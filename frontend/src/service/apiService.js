@@ -198,3 +198,17 @@ export const advanceOrderStatus = (orderId, status, readyBy) => {
 export const getOrderByIdForAdmin = (orderId) => {
     return axios.get(`${BASE_URL}/admin/order/by-id/${orderId}`, { headers: getAuthHeader() });
 }
+
+// Keren's coupon page (admin only - the server checks the role too).
+export const getAdminCoupons = () => {
+    return axios.get(`${BASE_URL}/admin/coupons`, { headers: getAuthHeader() });
+}
+export const createAdminCoupon = (coupon) => {
+    return axios.post(`${BASE_URL}/admin/coupons`, coupon, { headers: getAuthHeader() });
+}
+export const updateAdminCoupon = (code, coupon) => {
+    return axios.put(`${BASE_URL}/admin/coupons/${encodeURIComponent(code)}`, coupon, { headers: getAuthHeader() });
+}
+export const setAdminCouponActive = (code, active) => {
+    return axios.put(`${BASE_URL}/admin/coupons/${encodeURIComponent(code)}/active?active=${active}`, null, { headers: getAuthHeader() });
+}
