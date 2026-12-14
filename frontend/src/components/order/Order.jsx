@@ -11,6 +11,10 @@ import { cartContext } from '../../contexts/CartContext';
 import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import ChocolateLoader from '../common/ChocolateLoader';
 import { boxSizeFromCategory } from '../../config/chocolateBoxes';
+import Modal from '../common/Modal';
+
+// Orders Keren is still working on - shown together, like the admin board.
+const WAITING_STATUSES = ['RECEIVED', 'IN_PROGRESS', 'READY'];
 
 
 
@@ -32,6 +36,10 @@ function Order() {
   // from genuinely having no orders, which is exactly what looked like a real
   // order having silently vanished right after placing it.
   const [isLoading, setIsLoading] = useState(true);
+  // Replaces the old alert(): a small dialog right after the order is sent.
+  const [showSentDialog, setShowSentDialog] = useState(false);
+  // Which group the page shows: 'new' (default) | 'waiting' | 'previous'.
+  const [activeTab, setActiveTab] = useState('new');
 
 
 
@@ -169,9 +177,7 @@ const remove = async (id) => {
     const sendOrder = async (note) => {
         try {
             await updateOrder(note);
-            // No alert() here anymore - fetchOrders() below re-renders the
-            // card with the new status ("התקבלה") right away, which is
-            // already the confirmation that it went through.
+            setShowSentDialog(true);
             fetchOrders();
         }catch(err){
       // 409: something in the order ran out of stock (the message names it).
@@ -186,11 +192,13 @@ const remove = async (id) => {
     }
   };
   
-  const lastOrder = orders[orders.length - 1];
-  // orders comes back oldest-first (see getAllOrderByEmail) - that's still
-  // what "the last one is the current/most-recent one" below relies on, but
-  // everything *older* than that should read newest-on-top, not the reverse.
-  const previousOrders = orders.slice(0, -1).reverse();
+  const closeSentDialog = () => { setShowSentDialog(false); setActiveTab('waiting'); };
+
+  // orders comes back oldest-first; every group below reads newest-on-top.
+  const newestFirst = [...orders].reverse();
+  const openOrder = newestFirst.find(o => o.status === 'OPEN');
+  const waitingOrders = newestFirst.filter(o => WAITING_STATUSES.includes(o.status));
+  const previousOrders = newestFirst.filter(o => o.status !== 'OPEN' && !WAITING_STATUSES.includes(o.status));
   const visiblePreviousOrders = previousOrders.slice(0, visiblePreviousCount);
   const hasMorePreviousOrders = previousOrders.length > visiblePreviousCount;
 
@@ -225,60 +233,80 @@ const remove = async (id) => {
 
   return (
     <>
-        <div>
-          {orders.length === 0 ? <h2>אין הזמנות עדיין</h2> :
-            <div>
-              {lastOrder.status === "OPEN" ?
-                <div>
-                  <h2> הזמנות שלי</h2>
-                  {errorFromServer && <p className='order-error' role='alert'>{errorFromServer}</p>}
-                  <OrderCard
-                    key={lastOrder.id}
-                    order={lastOrder}
-                    remove={remove}
-                    add={add}
-                    removeBox={removeBox}
-                    editBox={editOrderBox}
-                    deleteOrder={deleteOrder}
-                    sendOrder={sendOrder}
-                    applyCoupon={applyCoupon}
-                    removeCoupon={removeCoupon}
-
-                  />
-                </div>
-              :
-               <OrderFinish
-                    key={lastOrder.id}
-                    order={lastOrder}
-
-                  />
-              }
-
-
-              {visiblePreviousOrders.map((item) => (
-                <div key={item.id}>
-                  <div className='line'></div>
-
-                  <OrderFinish
-                    key={item.id}
-                    order={item}
-
-                  />
-
-                </div>
+      <Modal
+        isOpen={showSentDialog}
+        onClose={closeSentDialog}
+        title="ההזמנה נשלחה לטיפול ✓"
+        footer={<button className='btn' type='button' onClick={closeSentDialog}>הבנתי</button>}
+      >
+        <p>ההזמנה התקבלה אצל קרן.</p>
+        <p>בהמשך יש להעביר תשלום באחת האפליקציות: <bdi><strong>Bit</strong></bdi> או <bdi><strong>PayBox</strong></bdi>.</p>
+      </Modal>
+      <div className='orders-page'>
+        {orders.length === 0 ? <h2>אין הזמנות עדיין</h2> : (
+          <>
+            <div className='orders-tabs' role='tablist'>
+              {[
+                ['new', 'הזמנה חדשה', 0],
+                ['waiting', 'בטיפול', waitingOrders.length],
+                ['previous', 'הזמנות קודמות', previousOrders.length],
+              ].map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type='button'
+                  role='tab'
+                  aria-selected={activeTab === key}
+                  className={activeTab === key ? 'orders-tab active' : 'orders-tab'}
+                  onClick={() => setActiveTab(key)}
+                >
+                  {label}{count > 0 && <span className='orders-tab-count'>{count}</span>}
+                </button>
               ))}
-              {hasMorePreviousOrders && (
-                <div className='load-more'>
-                  <button className='btn' type='button' onClick={() => setVisiblePreviousCount(c => c + 5)}>
-                    עוד 5 הזמנות
-                  </button>
-                </div>
-              )}
             </div>
 
-          }
-        </div>
-
+            <section className='orders-section'>
+              {activeTab === 'new' && (
+                <>
+                  {errorFromServer && <p className='order-error' role='alert'>{errorFromServer}</p>}
+                  {openOrder
+                    ? <OrderCard
+                        key={openOrder.id}
+                        order={openOrder}
+                        remove={remove}
+                        add={add}
+                        removeBox={removeBox}
+                        editBox={editOrderBox}
+                        deleteOrder={deleteOrder}
+                        sendOrder={sendOrder}
+                        applyCoupon={applyCoupon}
+                        removeCoupon={removeCoupon}
+                      />
+                    : <p className='orders-empty'>אין הזמנה פתוחה כרגע</p>}
+                </>
+              )}
+              {activeTab === 'waiting' && (
+                waitingOrders.length === 0
+                  ? <p className='orders-empty'>אין הזמנות בטיפול כרגע</p>
+                  : waitingOrders.map(o => <OrderFinish key={o.id} order={o} />)
+              )}
+              {activeTab === 'previous' && (
+                previousOrders.length === 0
+                  ? <p className='orders-empty'>אין הזמנות קודמות</p>
+                  : <>
+                      {visiblePreviousOrders.map(o => <OrderFinish key={o.id} order={o} />)}
+                      {hasMorePreviousOrders && (
+                        <div className='load-more'>
+                          <button className='btn' type='button' onClick={() => setVisiblePreviousCount(c => c + 5)}>
+                            עוד 5 הזמנות
+                          </button>
+                        </div>
+                      )}
+                    </>
+              )}
+            </section>
+          </>
+        )}
+      </div>
     </>
   )
 }
