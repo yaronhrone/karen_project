@@ -76,7 +76,7 @@ class WhatsAppSendTests {
         order.setUserEmail("buyer@example.com");
         order.setStatus(Status.RECEIVED);
         order.setOrderItems(new ArrayList<>());
-        order.setCouponCode("OPENWEB");
+        order.setCouponCode("OPENING10");
         order.setDiscountPercent(10);
         order.setSubtotalPrice(new BigDecimal("108.00"));
         order.setTotalPrice(new BigDecimal("97.00"));
@@ -91,7 +91,7 @@ class WhatsAppSendTests {
         String request = requests.getFirst();
         assertThat(request).startsWith("POST /waInstance7107123456/sendMessage/TESTTOKEN");
         assertThat(request).contains("972500000000@c.us");
-        assertThat(request).contains("OPENWEB");
+        assertThat(request).contains("OPENING10");
         assertThat(request).contains("97.00");
     }
 }

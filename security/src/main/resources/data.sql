@@ -62,7 +62,7 @@ CREATE TABLE coupon_uses (
     PRIMARY KEY (id),
     UNIQUE (code, user_email)
 );
-INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENWEB', 10, DATE '2026-12-31');
+INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENING10', 10, DATE '2026-12-31');
 CREATE TABLE login_attempts (
     email VARCHAR(255) PRIMARY KEY,
     failed_count INT NOT NULL DEFAULT 0,

@@ -77,8 +77,11 @@ CREATE TABLE IF NOT EXISTS coupon_uses (
 );
 
 -- Launch coupon: 10% off, valid through 31.12.2026 (Israel time), once per customer.
-INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENWEB', 10, DATE '2026-12-31')
+-- OPENWEB was the first launch code; it is switched off (not deleted) so the
+-- coupon_uses history stays intact. OPENING10 replaces it.
+INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENING10', 10, DATE '2026-12-31')
 ON CONFLICT (code) DO NOTHING;
+UPDATE coupons SET active = FALSE WHERE code = 'OPENWEB';
 
 CREATE TABLE IF NOT EXISTS order_items (
     id INT GENERATED ALWAYS AS IDENTITY,

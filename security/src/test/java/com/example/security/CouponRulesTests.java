@@ -11,10 +11,10 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// The rules of the OPENWEB launch coupon: 10%, through 31/12/2026, once per customer.
+// The rules of the OPENING10 launch coupon: 10%, through 31/12/2026, once per customer.
 class CouponRulesTests {
 
-    private static final Coupon OPENWEB = new Coupon("OPENWEB", 10, LocalDate.of(2026, 12, 31), true);
+    private static final Coupon OPENING10 = new Coupon("OPENING10", 10, LocalDate.of(2026, 12, 31), true);
 
     private static Coupon check(Coupon coupon, boolean used, LocalDate today) throws Exception {
         Method check = CouponService.class.getDeclaredMethod("check", Coupon.class, boolean.class, LocalDate.class);
@@ -35,18 +35,18 @@ class CouponRulesTests {
 
     @Test
     void usableOnTheLastDay() throws Exception {
-        assertThat(check(OPENWEB, false, LocalDate.of(2026, 12, 31))).isEqualTo(OPENWEB);
+        assertThat(check(OPENING10, false, LocalDate.of(2026, 12, 31))).isEqualTo(OPENING10);
     }
 
     @Test
     void expiredFromTheNextDay() {
-        assertThatThrownBy(() -> check(OPENWEB, false, LocalDate.of(2027, 1, 1)))
+        assertThatThrownBy(() -> check(OPENING10, false, LocalDate.of(2027, 1, 1)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("הקופון פג תוקף");
     }
 
     @Test
     void notUsableTwiceByTheSameCustomer() {
-        assertThatThrownBy(() -> check(OPENWEB, true, LocalDate.of(2026, 12, 20)))
+        assertThatThrownBy(() -> check(OPENING10, true, LocalDate.of(2026, 12, 20)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("כבר השתמשת בקופון הזה");
     }
 
@@ -54,14 +54,14 @@ class CouponRulesTests {
     void unknownOrSwitchedOffCodeIsRefused() {
         assertThatThrownBy(() -> check(null, false, LocalDate.of(2026, 12, 20)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("קוד הקופון לא קיים");
-        Coupon off = new Coupon("OPENWEB", 10, LocalDate.of(2026, 12, 31), false);
+        Coupon off = new Coupon("OPENING10", 10, LocalDate.of(2026, 12, 31), false);
         assertThatThrownBy(() -> check(off, false, LocalDate.of(2026, 12, 20)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("קוד הקופון לא קיים");
     }
 
     @Test
     void codeIsCaseAndSpaceInsensitive() {
-        assertThat(CouponService.normalize("  openweb ")).isEqualTo("OPENWEB");
+        assertThat(CouponService.normalize("  opening10 ")).isEqualTo("OPENING10");
         assertThat(CouponService.normalize(null)).isEmpty();
     }
 

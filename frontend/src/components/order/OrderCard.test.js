@@ -17,9 +17,9 @@ function renderCard(order, extra = {}) {
 test('shows a coupon box when no coupon is applied and sends the typed code', async () => {
     const applyCoupon = jest.fn().mockResolvedValue(null);
     renderCard(baseOrder, { applyCoupon });
-    fireEvent.change(screen.getByPlaceholderText('הזינו קוד'), { target: { value: 'OPENWEB' } });
+    fireEvent.change(screen.getByPlaceholderText('הזינו קוד'), { target: { value: 'OPENING10' } });
     fireEvent.click(screen.getByRole('button', { name: 'הפעלה' }));
-    await waitFor(() => expect(applyCoupon).toHaveBeenCalledWith('OPENWEB'));
+    await waitFor(() => expect(applyCoupon).toHaveBeenCalledWith('OPENING10'));
 });
 
 test('shows the sentence the server gave when the coupon is refused', async () => {
@@ -30,8 +30,8 @@ test('shows the sentence the server gave when the coupon is refused', async () =
 });
 
 test('shows the price before and after the discount once a coupon is applied', () => {
-    renderCard({ ...baseOrder, total_price: 180, subtotal_price: 200, coupon_code: 'OPENWEB', discount_percent: 10 });
-    expect(screen.getByText('OPENWEB')).toBeInTheDocument();
+    renderCard({ ...baseOrder, total_price: 180, subtotal_price: 200, coupon_code: 'OPENING10', discount_percent: 10 });
+    expect(screen.getByText('OPENING10')).toBeInTheDocument();
     expect(screen.getByText('סכום לפני הנחה: ₪200')).toBeInTheDocument();
     expect(screen.getByText('הנחת קופון: -₪20')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('הזינו קוד')).not.toBeInTheDocument();
