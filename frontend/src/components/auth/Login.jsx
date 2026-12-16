@@ -57,7 +57,7 @@ function Login() {
             await loginWithGoogle(credentialResponse.credential);
             await goToHomeAfterLogin();
         } catch (err) {
-            setError('הכניסה עם Google נכשלה, נסה/י שוב');
+            setError('ההתחברות עם גוגל נכשלה, נסו שוב');
         }
     }
     const [showPassword, setShowPassword] = useState(false);
@@ -65,29 +65,26 @@ function Login() {
         setShowPassword(!showPassword);
     }
     return (
-        <div className='container_login'>
+        <div className='container_login' dir='rtl'>
             <h2>כניסה</h2>
-            {error && <p style={{ color: 'var(--color-danger)' }}>{error}</p>}
+            {error && <p className='login-error' role='alert'>{error}</p>}
             <form className='formLogin' onSubmit={handleSubmit}>
-                <div>
-                    <input type="text" name="email" onChange={(e) => setEmail(e.target.value)} placeholder='אימייל' style={{ width: "90%", marginRight: "1rem" }}/>
+                <input type="text" name="email" autoComplete="email" onChange={(e) => setEmail(e.target.value)} placeholder='אימייל' />
+
+                <div className='password-field'>
+                    <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה" name='password' autoComplete="current-password"
+                        value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <button type='button' className='password-toggle' onClick={togglePasswordVisibility}
+                        aria-label={showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}>
+                        {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: "20px" }} />}
+                    </button>
                 </div>
-
-                    <div style={{ position: "relative", marginBottom: "1rem", width: "90%", marginRight: "1rem" }}>
-
-                        <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה" name='password'
-                            value={password} onChange={(e) => setPassword(e.target.value)}
-                            style={{ width: "100%", paddingRight: "0", paddingLeft: "0.5rem", marginBottom: "0" }} />
-                        <span onClick={togglePasswordVisibility} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", cursor: "pointer" }}>
-                            {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: "20px" }} />}
-                        </span>
-                    </div>
 
                 <button type="submit" className='btnLogin'>כניסה</button>
             </form>
             <Link to="/forgot-password" style={{ marginTop: "0.75rem", color: "var(--color-accent)" }}>שכחתי סיסמה?</Link>
             <div style={{ marginTop: "1rem" }}>
-                <GoogleLogin onSuccess={handleGoogleLogin} onError={() => setError('הכניסה עם Google נכשלה, נסה/י שוב')} />
+                <GoogleLogin onSuccess={handleGoogleLogin} onError={() => setError('ההתחברות עם גוגל נכשלה, נסו שוב')} />
             </div>
 
         </div>
