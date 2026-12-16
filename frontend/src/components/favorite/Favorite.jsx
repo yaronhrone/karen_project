@@ -77,7 +77,7 @@ function Favorite() {
     <div className='favorite-page'>
    { (favoriteItems.length > 0) ?
         <div>
-          <h2>המועדים שלי</h2>
+          <h2>המועדפים שלי</h2>
              <div className='favorite-list'>
           {favoriteItems.map((item) => (
             item.missing ? (
@@ -93,7 +93,7 @@ function Favorite() {
 
         </div>
         :
-        <h2>אין לך מועדיפים </h2>
+        <h2>אין לך מועדפים</h2>
       }
 
 

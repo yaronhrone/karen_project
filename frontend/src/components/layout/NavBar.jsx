@@ -95,7 +95,7 @@ const handleSearch =  (e) => {
   onMouseLeave={() => setIsSearch(false)}
 >
 <div  className='search'>
-  <input type="text" placeholder='...חיפוש' onChange={handleSearch} onFocus={() =>  items?.length > 0 && setIsSearch(true)} value={search}/><SearchIcon className='icon_search'/>
+  <input type="text" placeholder='חיפוש...' onChange={handleSearch} onFocus={() =>  items?.length > 0 && setIsSearch(true)} value={search}/><SearchIcon className='icon_search'/>
 </div>
 <div className= {`items_search ${isSearch ? ' Open' : ' Close'}`} >
   {error && <p>{error}</p>}
