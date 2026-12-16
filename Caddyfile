@@ -1,4 +1,7 @@
 kerendiamonds.co.il {
+    # Compress text responses (the JS bundle is ~470KB raw, ~140KB compressed).
+    encode zstd gzip
+
     # Applied to every response, including the API routes below - Caddy's
     # automatic HTTPS already redirects http->https, but nothing here was
     # telling the browser to *require* HTTPS on repeat visits, or blocking

@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
 import InfoIcon from '@mui/icons-material/Info';
 import './CardItem.css'
 import UserContext from '../../contexts/UserContext';
@@ -152,10 +152,27 @@ function CardItem({ item, isFavoriteDefault, categoryPath }) {
     }
 
 
+    // The photo is a CSS background, which `loading="lazy"` does not cover - so
+    // load it ourselves, only once the card is about to scroll into view (a
+    // page of 12 cards used to download all 12 photos at once, ~2.6MB).
+    const photoRef = useRef(null);
+    const [photoNear, setPhotoNear] = useState(typeof IntersectionObserver === 'undefined');
+    useEffect(() => {
+        if (photoNear || !photoRef.current) return undefined;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                setPhotoNear(true);
+                observer.disconnect();
+            }
+        }, { rootMargin: '300px' });
+        observer.observe(photoRef.current);
+        return () => observer.disconnect();
+    }, [photoNear]);
+
     return (
         <div className="wrapper" key={item.id} >
             <div className="container" >
-                <div className="top clickable" role="button" tabIndex={0} aria-label={item.name} style={{ "--bg-url": `url(${item.image})` }} onClick={onImageClick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onImageClick(); } }}>  <div onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}> {isFavorite ? <FavoriteIcon className='icon' /> : <FavoriteBorderIcon className='icon' />} </div> </div>
+                <div className="top clickable" ref={photoRef} role="button" tabIndex={0} aria-label={item.name} style={photoNear ? { "--bg-url": `url(${item.image})` } : undefined} onClick={onImageClick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onImageClick(); } }}>  <div onClick={(e) => { e.stopPropagation(); toggleFavorite(item.id); }}> {isFavorite ? <FavoriteIcon className='icon' /> : <FavoriteBorderIcon className='icon' />} </div> </div>
                 <div className={`bottom ${clicked ? 'clicked' : ''}`}>
                     <div className="left">
                         <div className="details">
