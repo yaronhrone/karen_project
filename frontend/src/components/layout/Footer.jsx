@@ -22,7 +22,7 @@ function Footer() {
         <li>כתובת לאיסוף עצמי: כפר הנגיד רחוב הארז 217 </li>
         <li><a className='footer_feedback' href="https://docs.google.com/forms/d/e/1FAIpQLScqu6Z9gdl7ttdt_7ge7drMbO2kS65dd8v3aTdPnVpfq8Yt0A/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer">השאירו לנו פידבק</a></li>
       </ul>
-      <p className='footer_copy'>Yaron Haroni&copy; :כל הזכויות שמורות</p>
+      <p className='footer_copy'>כל הזכויות שמורות &copy; Yaron Haroni</p>
     </div>
   )
 }

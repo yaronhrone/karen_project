@@ -121,7 +121,7 @@ function AdminCoupons() {
                     <input
                         value={form.code}
                         onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })}
-                        placeholder='למשל SPRING10'
+                        placeholder='SPRING10'
                         maxLength={20}
                         disabled={!!editing}
                         required

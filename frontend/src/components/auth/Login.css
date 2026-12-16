@@ -66,6 +66,7 @@
 }
 .password-field {
   position: relative;
+  direction: rtl;
 }
 .password-field input {
   padding-inline-end: 44px;

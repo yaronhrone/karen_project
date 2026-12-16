@@ -125,7 +125,7 @@ function Register() {
         navigate(hadGuestCart ? '/order' : '/');
       }, 200);
     } catch (err) {
-      setErrorFromServer('הכניסה עם Google נכשלה, נסה/י שוב');
+      setErrorFromServer('ההתחברות עם גוגל נכשלה, נסו שוב');
       setTimeout(() => {
         setErrorFromServer('');
       }, 5000);
@@ -147,20 +147,18 @@ function Register() {
 
         {errors.lastName && <span className="error">{errors.last_name}</span>}
         <input type="text" name="last_name" placeholder='שם משפחה' onChange={handleChange} value={formData.last_name} />
-        <div style={{ position: "relative", marginBottom: "1rem", width: "360px", marginRight: "1rem" }}>
+        <div className="password-field">
           <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה" name='password'
-            value={formData.password} onChange={handleChange} className={errors.password ? "input-error" : ""}
-            style={{ width: "100%", paddingRight: "0", paddingLeft: "0.5rem", marginBottom: "0" }} />
-          <span onClick={togglePasswordVisibility} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", cursor: "pointer" }}>
+            value={formData.password} onChange={handleChange} className={errors.password ? "input-error" : ""}/>
+          <span role="button" tabIndex={0} className="password-toggle" onClick={togglePasswordVisibility}>
             {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: '20px' }} />}
           </span>
         </div>
         {errors.password && <span className="error">{errors.password}</span>}
-        <div style={{ position: "relative", marginBottom: "1rem", width: "360px", marginRight: "1rem" }}>
+        <div className="password-field">
           <input type={showPassword2 ? 'text' : 'password'} placeholder="אימות סיסמה" name='password2'
-            value={formData.password2} onChange={handleChange} className={errors.password2 ? "input-error" : ""}
-            style={{ width: "100%", paddingRight: "0", paddingLeft: "0.5rem", marginBottom: "0" }} />
-          <span onClick={togglePasswordVisibility2} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", cursor: "pointer" }}>
+            value={formData.password2} onChange={handleChange} className={errors.password2 ? "input-error" : ""}/>
+          <span role="button" tabIndex={0} className="password-toggle" onClick={togglePasswordVisibility2}>
             {showPassword2 ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: '20px' }} />}
           </span>
         </div>
@@ -175,7 +173,7 @@ function Register() {
         <button type="submit" disabled={!isValid}>הרשמה</button>
 
         <div style={{ marginTop: "1rem" }}>
-          <GoogleLogin onSuccess={handleGoogleRegister} onError={() => setErrorFromServer('הכניסה עם Google נכשלה, נסה/י שוב')} />
+          <GoogleLogin locale="he" onSuccess={handleGoogleRegister} onError={() => setErrorFromServer('ההתחברות עם גוגל נכשלה, נסו שוב')} />
         </div>
 
       </form>

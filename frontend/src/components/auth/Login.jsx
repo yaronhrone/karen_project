@@ -84,7 +84,7 @@ function Login() {
             </form>
             <Link to="/forgot-password" style={{ marginTop: "0.75rem", color: "var(--color-accent)" }}>שכחתי סיסמה?</Link>
             <div style={{ marginTop: "1rem" }}>
-                <GoogleLogin onSuccess={handleGoogleLogin} onError={() => setError('ההתחברות עם גוגל נכשלה, נסו שוב')} />
+                <GoogleLogin locale="he" onSuccess={handleGoogleLogin} onError={() => setError('ההתחברות עם גוגל נכשלה, נסו שוב')} />
             </div>
 
         </div>

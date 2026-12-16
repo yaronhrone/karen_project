@@ -64,18 +64,17 @@ function ResetPassword() {
             <h2>בחירת סיסמה חדשה</h2>
             {error && <p style={{ color: 'var(--color-danger)' }}>{error}</p>}
             <form className='formLogin' onSubmit={handleSubmit}>
-                <div style={{ position: "relative", marginBottom: "1rem", width: "90%", marginRight: "1rem" }}>
+                <div className="password-field">
                     <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה חדשה" name='newPassword'
-                        value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-                        style={{ width: "100%", paddingRight: "0", paddingLeft: "0.5rem", marginBottom: "0" }} />
-                    <span onClick={() => setShowPassword(!showPassword)} style={{ position: "absolute", right: "10px", top: "50%", transform: "translateY(-50%)", cursor: "pointer" }}>
+                        value={newPassword} onChange={(e) => setNewPassword(e.target.value)}/>
+                    <span role="button" tabIndex={0} className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
                         {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: "20px" }} />}
                     </span>
                 </div>
                 <div>
                     <input type={showPassword ? 'text' : 'password'} placeholder="אימות סיסמה" name='confirmPassword'
                         value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
-                        style={{ width: "90%", marginRight: "1rem" }} />
+                        />
                 </div>
                 <button type="submit" className='btnLogin'>עדכן סיסמה</button>
             </form>

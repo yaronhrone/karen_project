@@ -46,7 +46,7 @@ function ForgotPassword() {
             ) : (
                 <form className='formLogin' onSubmit={handleSubmit}>
                     <div>
-                        <input type="email" name="email" required onChange={(e) => setEmail(e.target.value)} placeholder='אימייל' style={{ width: "90%", marginRight: "1rem" }} />
+                        <input type="email" name="email" required onChange={(e) => setEmail(e.target.value)} placeholder='אימייל' />
                     </div>
                     <button type="submit" className='btnLogin' disabled={submitting}>שלח קישור לאיפוס</button>
                 </form>

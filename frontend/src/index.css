@@ -110,3 +110,22 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* The page itself is laid out left-to-right (see NavBar.css), so a Hebrew
+   sentence that holds English words, numbers or signs (Google, WhatsApp, 10%,
+   dates, "SPRING10") used to come out with its words in the wrong order.
+   `plaintext` makes each text block pick its own direction from its first
+   letter - Hebrew blocks read right-to-left, English ones left-to-right -
+   without touching the layout. */
+p, h1, h2, h3, h4, h5, h6, li, label, td, th, summary, button, legend, figcaption, option, span.label {
+  unicode-bidi: plaintext;
+}
+
+/* Same problem inside form fields: a placeholder with several Hebrew words
+   ("הזינו קוד", "למשל: בקשות מיוחדות...") came out with the words in the wrong
+   order, because the field itself is left-to-right. Text fields read
+   right-to-left; what a customer types in English still shows left-to-right. */
+input:not([type]), input[type='text'], input[type='search'], input[type='number'], input[type='email'], input[type='tel'], textarea {
+  direction: rtl;
+  text-align: right;
+}
