@@ -213,6 +213,14 @@
     border-radius: var(--radius-md);
     width: 90%;
     justify-content: center;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}
+@media (max-width: 600px){
+    .admin-nav{
+        gap: 4px 16px;
+        padding: 10px 12px;
+    }
 }
 .admin-nav .custom-link{
     color: rgba(255, 255, 255, 0.9);
@@ -587,3 +595,9 @@
     font-size: 15px;
 }
 .delivery-add-city input{ flex: 1 1 180px; }
+
+@media (max-width: 600px){
+    .delivery-zone-name{ font-size: 19px; }
+    .delivery-zone-sum{ font-size: 14px; flex-wrap: wrap; }
+    .admin-delivery .delivery-new-btn{ align-self: stretch; }
+}
