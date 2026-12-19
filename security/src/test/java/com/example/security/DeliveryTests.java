@@ -130,4 +130,64 @@ class DeliveryTests {
         bad.setPrice(null);
         assertThatThrownBy(() -> deliveryService.createZone(bad)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    // Ways someone might try to slip a place (or text) in that is not on Keren's list.
+    @Test
+    void hostileOrLookAlikePlacesAreAllRefused() {
+        String[] attempts = {
+                "תל אביב", "YAVNE", "yavne", "יבנה%", "%", "_", "יבנ_", "יבנה' OR '1'='1", "'; DROP TABLE delivery_cities; --",
+                "יבנה\u200b", "\u200fיבנה", "יַבְנֶה", "יבנה\u00a0", "בית-עובד", "ביתעובד", "יבנה, ישראל", "יבנה (35)",
+                "<script>alert(1)</script>", "נס  ציונה2", "א".repeat(5000), "ישוב אחר", "__other",
+        };
+        java.util.List<String> accepted = new java.util.ArrayList<>();
+        for (String attempt : attempts) {
+            try {
+                deliveryService.requireServed(attempt);
+                accepted.add(attempt.chars().mapToObj(c -> String.format("U+%04X", c)).limit(12)
+                        .collect(java.util.stream.Collectors.joining(" ")));
+            } catch (IllegalArgumentException expected) {
+                // refused, as it should be
+            }
+        }
+        assertThat(accepted).as("accepted by mistake").isEmpty();
+        // The tables are still there and still full.
+        assertThat(deliveryService.options()).hasSizeGreaterThanOrEqualTo(10);
+        // Harmless variations are accepted and come back as the list's own spelling.
+        assertThat(deliveryService.requireServed("\tבית   עובד\n").city()).isEqualTo("בית עובד");
+        // Control characters at the edges are trimmed away; what is stored is the list's own spelling.
+        assertThat(deliveryService.requireServed("יבנה\u0000").city()).isEqualTo("יבנה");
+    }
+
+    @Test
+    void hostileAddressAndNoteAreKeptAsPlainTextOrRefusedWhenTooLong() {
+        DeliveryOption yavne = deliveryService.requireServed("יבנה");
+        String nasty = "'); DELETE FROM orders; -- <b>x</b> ${jndi:ldap://x}";
+        OrderDelivery d = DeliveryService.build(yavne, new DeliveryRequest("יבנה", nasty, nasty));
+        int id = newOrder("hostile@example.com");
+        deliveryRepository.save(id, d);
+        assertThat(deliveryRepository.find(id).address()).isEqualTo(nasty);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE id = ?", Integer.class, id)).isEqualTo(1);
+        // Missing fields are fine (no address is allowed); the fee always comes from the table.
+        OrderDelivery bare = DeliveryService.build(yavne, new DeliveryRequest("יבנה", null, null));
+        assertThat(bare.address()).isNull();
+        assertThat(bare.fee()).isEqualByComparingTo("35");
+        assertThatThrownBy(() -> DeliveryService.build(yavne, new DeliveryRequest("יבנה", "א".repeat(256), null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DeliveryService.build(yavne, new DeliveryRequest("יבנה", null, "א".repeat(301))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aDeactivatedAreaStopsBeingServed() {
+        DeliveryZoneRequest r = new DeliveryZoneRequest();
+        r.setName("אזור זמני"); r.setPrice(new BigDecimal("50")); r.setMinOrder(BigDecimal.ZERO); r.setActive(true);
+        int zone = deliveryService.createZone(r);
+        deliveryService.addCity(zone, "מקום זמני");
+        assertThat(deliveryService.requireServed("מקום זמני").price()).isEqualByComparingTo("50");
+        r.setActive(false);
+        deliveryService.updateZone(zone, r);
+        assertThatThrownBy(() -> deliveryService.requireServed("מקום זמני")).isInstanceOf(IllegalArgumentException.class);
+        // The same place cannot be listed twice, even with odd spacing.
+        assertThatThrownBy(() -> deliveryService.addCity(zone, " יבנה ")).isInstanceOf(IllegalArgumentException.class);
+    }
 }

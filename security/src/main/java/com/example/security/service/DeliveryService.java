@@ -49,7 +49,7 @@ public class DeliveryService {
     }
 
     // Turns what the customer typed into the saved delivery. The address may be empty.
-    static OrderDelivery build(DeliveryOption option, DeliveryRequest request) {
+    public static OrderDelivery build(DeliveryOption option, DeliveryRequest request) {
         String address = request.address() == null ? "" : request.address().trim();
         String note = request.note() == null ? "" : request.note().trim();
         if (address.length() > MAX_ADDRESS) {

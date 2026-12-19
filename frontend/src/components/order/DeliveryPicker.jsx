@@ -71,6 +71,8 @@ const DeliveryPicker = forwardRef(function DeliveryPicker({ order, options, last
         setCity(value);
         setError('');
         if (value && value !== OTHER) await save(value);
+        // Not served: drop the saved delivery so the fee does not stay on the total.
+        else if (value === OTHER && saved) await removeDelivery();
     };
 
     return (
