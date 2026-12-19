@@ -1,5 +1,7 @@
 package com.example.security.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -16,6 +18,8 @@ public record Coupon(String code, int percent, BigDecimal amount, LocalDate vali
         this(code, percent, BigDecimal.ZERO, null, validUntil, active, 1, null, null);
     }
 
+    // Derived from `amount`; must not be written to (or read from) the cache or JSON.
+    @JsonIgnore
     public boolean isFixedAmount() {
         return amount != null && amount.signum() > 0;
     }

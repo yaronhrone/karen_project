@@ -3,6 +3,8 @@ package com.example.security.repository;
 import com.example.security.model.DeliveryOption;
 import com.example.security.model.DeliveryZoneView;
 import com.example.security.model.OrderDelivery;
+import com.example.security.service.QueryCache;
+import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -14,10 +16,20 @@ import java.util.*;
 public class DeliveryRepository {
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private QueryCache cache;
+
+    static final String OPTIONS_KEY = "delivery:options";
 
     // ---- what the customer can pick ----
 
+    // Shown on every order page and changed only by Keren (every change below evicts it).
+    // The price actually charged is always read fresh by optionFor().
     public List<DeliveryOption> activeOptions() {
+        return cache.get(OPTIONS_KEY, new TypeReference<List<DeliveryOption>>() { }, this::loadActiveOptions);
+    }
+
+    private List<DeliveryOption> loadActiveOptions() {
         return jdbcTemplate.query(
                 "SELECT c.city, z.price, z.min_order FROM delivery_cities c JOIN delivery_zones z ON z.id = c.zone_id "
                         + "WHERE z.active = TRUE ORDER BY c.city",
@@ -103,12 +115,15 @@ public class DeliveryRepository {
             ps.setBigDecimal(3, minOrder);
             return ps;
         }, keys);
+        cache.evict(OPTIONS_KEY);
         return keys.getKey().intValue();
     }
 
     public int updateZone(int id, String name, BigDecimal price, BigDecimal minOrder, boolean active) {
-        return jdbcTemplate.update("UPDATE delivery_zones SET name = ?, price = ?, min_order = ?, active = ? WHERE id = ?",
+        int changed = jdbcTemplate.update("UPDATE delivery_zones SET name = ?, price = ?, min_order = ?, active = ? WHERE id = ?",
                 name, price, minOrder, active, id);
+        cache.evict(OPTIONS_KEY);
+        return changed;
     }
 
     public boolean zoneExists(int id) {
@@ -123,9 +138,12 @@ public class DeliveryRepository {
 
     public void addCity(String city, int zoneId) {
         jdbcTemplate.update("INSERT INTO delivery_cities (city, zone_id) VALUES (?, ?)", city, zoneId);
+        cache.evict(OPTIONS_KEY);
     }
 
     public int removeCity(String city) {
-        return jdbcTemplate.update("DELETE FROM delivery_cities WHERE city = ?", city);
+        int removed = jdbcTemplate.update("DELETE FROM delivery_cities WHERE city = ?", city);
+        cache.evict(OPTIONS_KEY);
+        return removed;
     }
 }

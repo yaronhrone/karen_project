@@ -27,6 +27,14 @@ spring:
     console:
       enabled: true
       path: /h2-console
+  # Redis only backs QueryCache, and every use of it fails open to the database.
+  # Short timeouts on purpose: a slow Redis must not make a request wait.
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 1s
+      connect-timeout: 1s
   cloud:
     openfeign:
       circuitbreaker:
@@ -134,6 +142,17 @@ management:
   health:
     mail:
       enabled: false
+    redis:
+      enabled: false
 
 
 
+
+# Same reasoning as the mail health indicator and items-service's Redis one: a
+# Redis blip must not turn /actuator/health to DOWN, fail the Docker healthcheck
+# and stop the site from starting. The cache fails open instead.
+app-cache:
+  # Set APP_CACHE_ENABLED=false to switch the cache off without a deploy of code.
+  enabled: ${APP_CACHE_ENABLED:true}
+  # Safety net only: every change by Keren evicts its entry at once.
+  ttl-minutes: 10

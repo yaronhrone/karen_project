@@ -1,6 +1,8 @@
 package com.example.security.repository;
 
 import com.example.security.model.Coupon;
+import com.example.security.service.QueryCache;
+import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -27,10 +29,20 @@ public class CouponRepository {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private QueryCache cache;
 
+    private static String key(String code) {
+        return "coupon:" + code;
+    }
+
+    // The definition (dates, discount, limits) is cached; how many times it was used is not - see usesBy/totalUses.
+    // A code that does not exist is not cached (null is never stored), so a new coupon works at once.
     public Coupon find(String code) {
-        List<Coupon> found = jdbcTemplate.query("SELECT " + COLUMNS + " FROM coupons WHERE code = ?", MAPPER, code);
-        return found.isEmpty() ? null : found.getFirst();
+        return cache.get(key(code), new TypeReference<Coupon>() { }, () -> {
+            List<Coupon> found = jdbcTemplate.query("SELECT " + COLUMNS + " FROM coupons WHERE code = ?", MAPPER, code);
+            return found.isEmpty() ? null : found.getFirst();
+        });
     }
 
     public List<Coupon> findAll() {
@@ -82,16 +94,21 @@ public class CouponRepository {
                         + "max_uses_per_customer, max_total_uses, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 c.code(), c.percent(), c.amount(), c.validFrom() == null ? null : Date.valueOf(c.validFrom()),
                 Date.valueOf(c.validUntil()), c.active(), c.maxUsesPerCustomer(), c.maxTotalUses(), c.description());
+        cache.evict(key(c.code()));
     }
 
     public int update(Coupon c) {
-        return jdbcTemplate.update("UPDATE coupons SET percent = ?, amount = ?, valid_from = ?, valid_until = ?, active = ?, "
+        int changed = jdbcTemplate.update("UPDATE coupons SET percent = ?, amount = ?, valid_from = ?, valid_until = ?, active = ?, "
                         + "max_uses_per_customer = ?, max_total_uses = ?, description = ? WHERE code = ?",
                 c.percent(), c.amount(), c.validFrom() == null ? null : Date.valueOf(c.validFrom()),
                 Date.valueOf(c.validUntil()), c.active(), c.maxUsesPerCustomer(), c.maxTotalUses(), c.description(), c.code());
+        cache.evict(key(c.code()));
+        return changed;
     }
 
     public int setActive(String code, boolean active) {
-        return jdbcTemplate.update("UPDATE coupons SET active = ? WHERE code = ?", active, code);
+        int changed = jdbcTemplate.update("UPDATE coupons SET active = ? WHERE code = ?", active, code);
+        cache.evict(key(code));
+        return changed;
     }
 }
