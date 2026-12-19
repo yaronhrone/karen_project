@@ -135,7 +135,7 @@ function AdminOrders() {
                 <div className='order_group'>
                     <h2 className='tital'>תוצאת חיפוש</h2>
                     <div className='order_row'>
-                        <OrderFinish order={searchResult} />
+                        <OrderFinish order={searchResult} highlightDelivery />
                     </div>
                 </div>
             )}
@@ -149,7 +149,7 @@ function AdminOrders() {
                             ? <p>אין הזמנות כאן כרגע</p>
                             : groupOrders.map(order => (
                                 <div key={order.id} className='order_row'>
-                                    <OrderFinish order={order} />
+                                    <OrderFinish order={order} highlightDelivery />
                                     {order.status === 'RECEIVED' && (
                                         <label className='ready-by-input'>
                                             מוכן עד (אופציונלי):
