@@ -16,7 +16,7 @@ function OrderFinish({ order }) {
     const isCancellable = order.status === 'RECEIVED' || order.status === 'IN_PROGRESS';
 
     return (
-        <div className='orderCard'>
+        <div className={order.delivery ? 'orderCard orderCard-delivery' : 'orderCard'}>
             <div className='orderHeader'>
                 <h3>הזמנה מס' {order.id}</h3>
                 <h3>מצב הזמנה: {getOrderStatusLabel(order.status)}</h3>
@@ -29,7 +29,9 @@ function OrderFinish({ order }) {
                 {order.ready_at && <h3>מוכן בתאריך: {order.ready_at}</h3>}
                 {order.sent_at && <h3>נשלח בתאריך: {order.sent_at}</h3>}
                 <h3>מחיר כולל: ₪{order.total_price}</h3>
-                <h3>{order.delivery ? `משלוח ל${order.delivery.city}: ₪${order.delivery.fee}` : 'איסוף עצמי'}</h3>
+                {order.delivery
+                    ? <h3 className='delivery-badge'>משלוח ל{order.delivery.city}: ₪{order.delivery.fee}</h3>
+                    : <h3 className='pickup-badge'>איסוף עצמי</h3>}
                 {order.coupon_code && <h3>קופון {order.coupon_code}: {discountLabel(order)}</h3>}
                 {isCancellable && (
                     <p className='cancel-note'>לביטול ההזמנה יש לשלוח הודעת WhatsApp לקרן</p>
