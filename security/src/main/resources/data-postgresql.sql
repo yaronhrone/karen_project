@@ -95,6 +95,41 @@ INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENING10', 10, DATE '
 ON CONFLICT (code) DO NOTHING;
 UPDATE coupons SET active = FALSE WHERE code = 'OPENWEB';
 
+-- Delivery. New tables only - the orders table is not changed: an order with
+-- no row in order_delivery is a pickup, exactly as every order was before.
+CREATE TABLE IF NOT EXISTS delivery_zones (
+    id INT GENERATED ALWAYS AS IDENTITY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    min_order DECIMAL(10,2) NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS delivery_cities (
+    city VARCHAR(100) PRIMARY KEY,
+    zone_id INT NOT NULL,
+    FOREIGN KEY (zone_id) REFERENCES delivery_zones (id)
+);
+
+-- One row per delivery order: where to, a note for the driver, and the fee
+-- charged (kept here, so a later price change never alters a sent order).
+CREATE TABLE IF NOT EXISTS order_delivery (
+    order_id INT PRIMARY KEY,
+    city VARCHAR(100) NOT NULL,
+    address VARCHAR(255),
+    note VARCHAR(300),
+    fee DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
+);
+
+-- First-time seed only (a single statement, so a city Keren later removes does not come back on restart).
+WITH z AS (
+    INSERT INTO delivery_zones (name, price) SELECT 'יבנה והסביבה', 35 WHERE NOT EXISTS (SELECT 1 FROM delivery_zones) RETURNING id
+)
+INSERT INTO delivery_cities (city, zone_id)
+SELECT c, z.id FROM z, unnest(ARRAY['כפר הנגיד','יבנה','גאליה','עיינות','בית עובד','בית חנן','נטעים','בית גמליאל','אירוס','נס ציונה']) AS c;
+
 CREATE TABLE IF NOT EXISTS order_items (
     id INT GENERATED ALWAYS AS IDENTITY,
     order_id INT NOT NULL,

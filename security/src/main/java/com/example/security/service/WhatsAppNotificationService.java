@@ -5,6 +5,7 @@ import com.example.security.model.CustomUser;
 import com.example.security.model.GreenApiMessageRequest;
 import com.example.security.model.Order;
 import com.example.security.model.BoxChocolate;
+import com.example.security.model.OrderDelivery;
 import com.example.security.model.OrderItem;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -98,7 +99,20 @@ public class WhatsAppNotificationService {
                     ? order.getDiscountPercent() + "% הנחה"
                     : "₪" + order.getDiscountAmount() + " הנחה").append(")");
         }
+        OrderDelivery delivery = order.getDelivery();
+        if (delivery != null) {
+            sb.append("\nדמי משלוח: ₪").append(delivery.fee());
+        }
         sb.append("\nסה\"כ: ₪").append(order.getTotalPrice());
+        if (delivery == null) {
+            sb.append("\n\nאיסוף עצמי");
+        } else {
+            sb.append("\n\nמשלוח ל: ").append(delivery.city());
+            sb.append("\nכתובת: ").append(delivery.address() != null ? delivery.address() : "ללא כתובת");
+            if (delivery.note() != null) {
+                sb.append("\nהערה למשלוח: ").append(delivery.note());
+            }
+        }
         // Optional remark the customer typed when sending the order.
         if (order.getNote() != null && !order.getNote().isBlank()) {
             sb.append("\n\nהערה: ").append(order.getNote());

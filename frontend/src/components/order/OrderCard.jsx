@@ -1,5 +1,6 @@
 import { discountLabel } from '../../utils/discountLabel';
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
+import DeliveryPicker from './DeliveryPicker';
 import './Order.css';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -15,7 +16,8 @@ import { readyEstimateText } from '../../utils/readyEstimate';
 // Matches orders.note VARCHAR(500) and the check in OrderController.
 const MAX_NOTE_LENGTH = 500;
 
-function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOrder, applyCoupon, removeCoupon }) {
+function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOrder, applyCoupon, removeCoupon, deliveryOptions, lastDelivery, profileAddress, setDelivery, removeDelivery }) {
+    const pickerRef = useRef(null);
     const [note, setNote] = useState('');
     const [couponCode, setCouponCode] = useState('');
     const [couponError, setCouponError] = useState('');
@@ -29,8 +31,10 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
         setCouponError(error || '');
         if (!error) setCouponCode('');
     };
+    // The total includes the delivery fee, which is not part of the coupon's discount.
+    const deliveryFee = order.delivery ? Number(order.delivery.fee) : 0;
     const discountAmount = order.coupon_code && order.subtotal_price != null
-        ? Number((Number(order.subtotal_price) - Number(order.total_price)).toFixed(2))
+        ? Number((Number(order.subtotal_price) - (Number(order.total_price) - deliveryFee)).toFixed(2))
         : null;
     // Defensive - a "TypeError: .map is not a function" crashed this whole
     // page (before the ErrorBoundary existed to at least catch it) on an
@@ -123,6 +127,25 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
                     </div>
                 )}
 
+                {setDelivery && deliveryOptions && (
+                    <DeliveryPicker
+                        ref={pickerRef}
+                        order={order}
+                        options={deliveryOptions}
+                        last={lastDelivery}
+                        profileAddress={profileAddress}
+                        setDelivery={setDelivery}
+                        removeDelivery={removeDelivery}
+                    />
+                )}
+
+                {order.delivery && (
+                    <div className='orderDiscount'>
+                        <span>משלוח ל{order.delivery.city}</span>
+                        <span>₪{order.delivery.fee}</span>
+                    </div>
+                )}
+
                 <div className='orderTotal'>
                     <span className='label'>סה"כ לתשלום</span>
                     <span className='number'>₪{order.total_price}</span>
@@ -149,7 +172,7 @@ function OrderCard({ order, remove, add, removeBox, editBox, deleteOrder, sendOr
                     </button>
                     <button
                         className='btn btn-primary'
-                        onClick={() => { sendOrder(note) }}
+                        onClick={async () => { if (pickerRef.current && !(await pickerRef.current.flush())) return; sendOrder(note) }}
                     >
                         שליחת הזמנה <SendIcon fontSize="small" />
                     </button>

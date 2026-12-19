@@ -29,6 +29,8 @@ public class Order {
     private BigDecimal totalPrice;
     // Coupon the order used and the percent that applied (null: none). The
     // subtotal is the price before the discount - computed for display, not stored.
+    // Null for a pickup. For a delivery: the place, address, note and the fee that is part of the total.
+    private OrderDelivery delivery;
     @JsonProperty("coupon_code")
     private String couponCode;
     @JsonProperty("discount_percent")
@@ -158,6 +160,14 @@ public class Order {
 
     public Integer getDiscountPercent() {
         return discountPercent;
+    }
+
+    public OrderDelivery getDelivery() {
+        return delivery;
+    }
+
+    public void setDelivery(OrderDelivery delivery) {
+        this.delivery = delivery;
     }
 
     public java.math.BigDecimal getDiscountAmount() {

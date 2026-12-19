@@ -68,6 +68,29 @@ CREATE TABLE coupon_uses (
     PRIMARY KEY (id)
 );
 INSERT INTO coupons (code, percent, valid_until) VALUES ('OPENING10', 10, DATE '2026-12-31');
+CREATE TABLE delivery_zones (
+    id INT AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    min_order DECIMAL(10,2) NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (id)
+);
+CREATE TABLE delivery_cities (
+    city VARCHAR(100) PRIMARY KEY,
+    zone_id INT NOT NULL,
+    FOREIGN KEY (zone_id) REFERENCES delivery_zones (id)
+);
+CREATE TABLE order_delivery (
+    order_id INT PRIMARY KEY,
+    city VARCHAR(100) NOT NULL,
+    address VARCHAR(255),
+    note VARCHAR(300),
+    fee DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
+);
+INSERT INTO delivery_zones (name, price) VALUES ('יבנה והסביבה', 35);
+INSERT INTO delivery_cities (city, zone_id) SELECT c, id FROM delivery_zones, (VALUES ('כפר הנגיד'),('יבנה'),('גאליה'),('עיינות'),('בית עובד'),('בית חנן'),('נטעים'),('בית גמליאל'),('אירוס'),('נס ציונה')) AS t(c);
 CREATE TABLE login_attempts (
     email VARCHAR(255) PRIMARY KEY,
     failed_count INT NOT NULL DEFAULT 0,

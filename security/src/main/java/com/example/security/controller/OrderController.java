@@ -3,6 +3,9 @@ package com.example.security.controller;
 
 import com.example.security.model.AddBoxRequest;
 import com.example.security.model.CouponRequest;
+import com.example.security.model.DeliveryOption;
+import com.example.security.model.DeliveryRequest;
+import com.example.security.model.OrderDelivery;
 import com.example.security.model.Order;
 import com.example.security.model.ProductRequest;
 import com.example.security.model.SendOrderRequest;
@@ -110,6 +113,43 @@ public class OrderController {
     public ResponseEntity<String> removeCoupon(Authentication authentication) {
         try {
             return ResponseEntity.ok().body(orderService.removeCoupon(authentication.getName()));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+    // Delivery: the places the customer can pick, their last delivery (to fill the form in),
+    // choosing delivery for the open order, and going back to pickup.
+    @GetMapping("/delivery/cities")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<List<DeliveryOption>> deliveryCities() {
+        return ResponseEntity.ok(orderService.deliveryOptions());
+    }
+
+    @GetMapping("/delivery/last")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<OrderDelivery> lastDelivery(Authentication authentication) {
+        return ResponseEntity.ok(orderService.lastDelivery(authentication.getName()));
+    }
+
+    @PutMapping("/delivery")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<String> setDelivery(Authentication authentication, @RequestBody DeliveryRequest request) {
+        try {
+            return ResponseEntity.ok().body(orderService.setDelivery(authentication.getName(), request));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/delivery")
+    @PreAuthorize("hasAnyAuthority('USER','ADMIN')")
+    public ResponseEntity<String> removeDelivery(Authentication authentication) {
+        try {
+            return ResponseEntity.ok().body(orderService.removeDelivery(authentication.getName()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }

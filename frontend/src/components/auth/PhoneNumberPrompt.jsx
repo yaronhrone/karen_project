@@ -34,7 +34,8 @@ function PhoneNumberPrompt() {
             <form onSubmit={handleSubmit}>
                 <p>כדי שנוכל ליצור איתך קשר לגבי ההזמנה (כולל בוואטסאפ), נשלים מספר טלפון:</p>
                 <input
-                    type="text"
+                    type="tel"
+                    autoComplete="tel"
                     placeholder="מספר טלפון"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}

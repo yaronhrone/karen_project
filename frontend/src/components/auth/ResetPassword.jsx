@@ -65,14 +65,14 @@ function ResetPassword() {
             {error && <p style={{ color: 'var(--color-danger)' }}>{error}</p>}
             <form className='formLogin' onSubmit={handleSubmit}>
                 <div className="password-field">
-                    <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה חדשה" name='newPassword'
+                    <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה חדשה" name='newPassword' autoComplete="new-password"
                         value={newPassword} onChange={(e) => setNewPassword(e.target.value)}/>
                     <span role="button" tabIndex={0} className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
                         {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: "20px" }} />}
                     </span>
                 </div>
                 <div>
-                    <input type={showPassword ? 'text' : 'password'} placeholder="אימות סיסמה" name='confirmPassword'
+                    <input type={showPassword ? 'text' : 'password'} placeholder="אימות סיסמה" name='confirmPassword' autoComplete="new-password"
                         value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
                         />
                 </div>

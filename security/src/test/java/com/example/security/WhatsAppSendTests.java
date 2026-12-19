@@ -2,10 +2,12 @@ package com.example.security;
 
 import com.example.security.model.CustomUser;
 import com.example.security.model.Order;
+import com.example.security.model.OrderDelivery;
 import com.example.security.model.Status;
 import com.example.security.service.WhatsAppNotificationService;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -69,6 +71,11 @@ class WhatsAppSendTests {
     @Autowired
     private WhatsAppNotificationService service;
 
+    @BeforeEach
+    void clear() {
+        requests.clear();
+    }
+
     @Test
     void newOrderMessageReachesTheInstanceAddressWithCouponLines() {
         Order order = new Order();
@@ -93,5 +100,36 @@ class WhatsAppSendTests {
         assertThat(request).contains("972500000000@c.us");
         assertThat(request).contains("OPENING10");
         assertThat(request).contains("97.00");
+    }
+
+    @Test
+    void deliveryOrderMessageHasPlaceAddressNoteAndFee() {
+        Order order = new Order();
+        order.setId(78);
+        order.setUserEmail("buyer@example.com");
+        order.setStatus(Status.RECEIVED);
+        order.setOrderItems(new ArrayList<>());
+        order.setDelivery(new OrderDelivery("בית עובד", null, "להתקשר מהשער", new BigDecimal("35.00")));
+        order.setTotalPrice(new BigDecimal("135.00"));
+        CustomUser customer = new CustomUser();
+        customer.setPhone("0501234567");
+
+        service.sendNewOrderNotification(order, customer);
+
+        String request = requests.getFirst();
+        assertThat(request).contains("בית עובד").contains("ללא כתובת").contains("להתקשר מהשער").contains("35.00").contains("135.00");
+        assertThat(request).doesNotContain("איסוף עצמי");
+    }
+
+    @Test
+    void pickupOrderMessageSaysPickup() {
+        Order order = new Order();
+        order.setId(79);
+        order.setUserEmail("buyer@example.com");
+        order.setStatus(Status.RECEIVED);
+        order.setOrderItems(new ArrayList<>());
+        order.setTotalPrice(new BigDecimal("100.00"));
+        service.sendNewOrderNotification(order, new CustomUser());
+        assertThat(requests.getFirst()).contains("איסוף עצמי");
     }
 }

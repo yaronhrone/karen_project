@@ -143,12 +143,12 @@ function Register() {
         {errorFromServer && <p style={{ color: 'red' }}>{errorFromServer}</p>}
 
         {errors.firstName && <span className="error">{errors.first_name}</span>}
-        <input type="text" name="first_name" placeholder='שם פרטי' onChange={handleChange} value={formData.first_name} />
+        <input type="text" name="first_name" autoComplete="given-name" placeholder='שם פרטי' onChange={handleChange} value={formData.first_name} />
 
         {errors.lastName && <span className="error">{errors.last_name}</span>}
-        <input type="text" name="last_name" placeholder='שם משפחה' onChange={handleChange} value={formData.last_name} />
+        <input type="text" name="last_name" autoComplete="family-name" placeholder='שם משפחה' onChange={handleChange} value={formData.last_name} />
         <div className="password-field">
-          <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה" name='password'
+          <input type={showPassword ? 'text' : 'password'} placeholder="סיסמה" name='password' autoComplete="new-password"
             value={formData.password} onChange={handleChange} className={errors.password ? "input-error" : ""}/>
           <span role="button" tabIndex={0} className="password-toggle" onClick={togglePasswordVisibility}>
             {showPassword ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: '20px' }} />}
@@ -156,7 +156,7 @@ function Register() {
         </div>
         {errors.password && <span className="error">{errors.password}</span>}
         <div className="password-field">
-          <input type={showPassword2 ? 'text' : 'password'} placeholder="אימות סיסמה" name='password2'
+          <input type={showPassword2 ? 'text' : 'password'} placeholder="אימות סיסמה" name='password2' autoComplete="new-password"
             value={formData.password2} onChange={handleChange} className={errors.password2 ? "input-error" : ""}/>
           <span role="button" tabIndex={0} className="password-toggle" onClick={togglePasswordVisibility2}>
             {showPassword2 ? <VisibilityIcon style={{ fontSize: "20px" }} /> : <VisibilityOffIcon style={{ fontSize: '20px' }} />}
@@ -164,11 +164,11 @@ function Register() {
         </div>
         {errors.password2 && <span className="error">{errors.password2}</span>}
         {errors.email && <span className="error">{errors.email}</span>}
-        <input type="email" name="email" placeholder='מייל' onChange={handleChange} value={formData.email} />
+        <input type="email" name="email" autoComplete="email" placeholder='מייל' onChange={handleChange} value={formData.email} />
         {errors.phone && <span className="error">{errors.phone}</span>}
-        <input type="text" name="phone" placeholder='מספר טלפון' onChange={handleChange} value={formData.phone} />
+        <input type="tel" name="phone" autoComplete="tel" placeholder='מספר טלפון' onChange={handleChange} value={formData.phone} />
         {errors.address && <span className="error">{errors.address}</span>}
-        <input type="text" name="address" placeholder='כתובת' onChange={handleChange} value={formData.address} />
+        <input type="text" name="address" autoComplete="street-address" placeholder='כתובת' onChange={handleChange} value={formData.address} />
         {errors.submit && <span className="error">{errors.submit}</span>}
         <button type="submit" disabled={!isValid}>הרשמה</button>
 

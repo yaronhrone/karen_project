@@ -2,6 +2,7 @@ package com.example.security.service;
 
 
 import com.example.security.model.*;
+import com.example.security.repository.DeliveryRepository;
 import com.example.security.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
@@ -30,6 +31,10 @@ public class OrderService {
     private WhatsAppNotificationService whatsAppNotificationService;
     @Autowired
     private CouponService couponService;
+    @Autowired
+    private DeliveryService deliveryService;
+    @Autowired
+    private DeliveryRepository deliveryRepository;
 
     // Admin's order board (AdminOrders.jsx groups these 3 into their own
     // sections client-side: RECEIVED = "open", IN_PROGRESS = "in prep",
@@ -322,7 +327,9 @@ public class OrderService {
         Order order = orderRepository.getOrderById(orderId);
         Integer percent = order == null ? null : order.getDiscountPercent();
         BigDecimal amount = order == null ? null : order.getDiscountAmount();
-        orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent, amount), orderId);
+        OrderDelivery delivery = deliveryRepository.find(orderId);
+        BigDecimal fee = delivery == null ? BigDecimal.ZERO : delivery.fee();
+        orderRepository.updateTotalPriceInOrder(discounted(calculateTotalPrice(items), percent, amount).add(fee), orderId);
     }
 
     // The price after taking `percent` off, cut down to a whole shekel (no
@@ -350,7 +357,57 @@ public class OrderService {
     private void priceOrder(Order order) {
         BigDecimal subtotal = calculateTotalPrice(order.getOrderItems());
         order.setSubtotalPrice(subtotal);
-        order.setTotalPrice(discounted(subtotal, order.getDiscountPercent(), order.getDiscountAmount()));
+        BigDecimal fee = order.getDelivery() == null ? BigDecimal.ZERO : order.getDelivery().fee();
+        order.setTotalPrice(discounted(subtotal, order.getDiscountPercent(), order.getDiscountAmount()).add(fee));
+    }
+
+    // Puts each order's delivery details on it (one query for all of them).
+    private void attachDelivery(List<Order> orders) {
+        Map<Integer, OrderDelivery> byOrder = deliveryRepository.findForOrders(orders.stream().map(Order::getId).toList());
+        for (Order order : orders) {
+            order.setDelivery(byOrder.get(order.getId()));
+        }
+    }
+
+    public List<DeliveryOption> deliveryOptions() {
+        return deliveryService.options();
+    }
+
+    public OrderDelivery lastDelivery(String email) {
+        return deliveryRepository.lastOf(email);
+    }
+
+    // The goods in the order after any coupon, before delivery.
+    private BigDecimal goodsTotal(int orderId) {
+        Order order = orderRepository.getOrderById(orderId);
+        List<OrderItem> items = allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(orderId));
+        return discounted(calculateTotalPrice(items), order.getDiscountPercent(), order.getDiscountAmount());
+    }
+
+    // Chooses delivery for the customer's open order. The fee comes from the area
+    // table, the place must be on the list and the order must reach the area's minimum.
+    public String setDelivery(String email, DeliveryRequest request) {
+        List<Order> openOrders = orderRepository.getAllOrderOpen(email);
+        if (openOrders.isEmpty()) {
+            throw new IllegalArgumentException("אין הזמנה פתוחה - הוסיפו מוצרים לעגלה ואז בחרו משלוח");
+        }
+        int orderId = openOrders.getFirst().getId();
+        DeliveryOption option = deliveryService.requireServed(request.city());
+        DeliveryService.checkMinimum(option, goodsTotal(orderId));
+        deliveryRepository.save(orderId, DeliveryService.build(option, request));
+        updateOrderTotal(orderId);
+        return "Delivery set successfully";
+    }
+
+    public String removeDelivery(String email) {
+        List<Order> openOrders = orderRepository.getAllOrderOpen(email);
+        if (openOrders.isEmpty()) {
+            return "Order not found";
+        }
+        int orderId = openOrders.getFirst().getId();
+        deliveryRepository.delete(orderId);
+        updateOrderTotal(orderId);
+        return "Delivery removed successfully";
     }
 
     // Puts a coupon on the customer's open order. Everything is decided here:
@@ -427,6 +484,26 @@ public class OrderService {
                 throw new IllegalArgumentException(e.getMessage() + " - הוא הוסר מההזמנה והמחיר עודכן. אפשר לשלוח שוב");
             }
         }
+        // A delivery picked earlier may no longer be right (the place was taken off
+        // the list, the price changed): fix it and tell the customer, rather than
+        // sending at a price or to a place they did not see.
+        OrderDelivery chosen = deliveryRepository.find(orderId);
+        if (chosen != null) {
+            DeliveryOption option;
+            try {
+                option = deliveryService.requireServed(chosen.city());
+                DeliveryService.checkMinimum(option, goodsTotal(orderId));
+            } catch (IllegalArgumentException e) {
+                deliveryRepository.delete(orderId);
+                updateOrderTotal(orderId);
+                throw new IllegalArgumentException(e.getMessage() + " - המשלוח הוסר מההזמנה והמחיר עודכן. אפשר לבחור שוב ולשלוח");
+            }
+            if (option.price().compareTo(chosen.fee()) != 0) {
+                deliveryRepository.save(orderId, new OrderDelivery(chosen.city(), chosen.address(), chosen.note(), option.price()));
+                updateOrderTotal(orderId);
+                throw new IllegalArgumentException("דמי המשלוח עודכנו ל-₪" + option.price().stripTrailingZeros().toPlainString() + " - אפשר לשלוח שוב");
+            }
+        }
         List<StockLine> stockLines = toStockLines(stockNeeds(orderRepository.getOrderItemsByOrderId(orderId)));
         if (orderRepository.markOrderReceived(orderId, cleanNote) == 0) {
             return result;
@@ -461,6 +538,7 @@ public class OrderService {
                     .orElse(null);
             if (justSent != null) {
                 justSent.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(justSent.getId())));
+                attachDelivery(List.of(justSent));
                 priceOrder(justSent);
                 CustomUser customer = userService.getUserByEmail(email);
                 whatsAppNotificationService.sendNewOrderNotification(justSent, customer);
@@ -512,6 +590,7 @@ public class OrderService {
     // instead of three.
     public List<Order> getOrdersForAdminBoard() {
         List<Order> orders = orderRepository.getOrdersByStatuses(ADMIN_BOARD_STATUSES);
+        attachDelivery(orders);
         for (Order order : orders) {
             order.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(order.getId())));
             priceOrder(order);
@@ -529,6 +608,7 @@ public class OrderService {
             return null;
         }
         order.setOrderItems(allOrderItemsInfo(orderRepository.getOrderItemsByOrderId(order.getId())));
+        attachDelivery(List.of(order));
         priceOrder(order);
         return order;
     }
@@ -559,6 +639,7 @@ public class OrderService {
     }
     public List<Order> getAllOrderByEmail(String email) {
         List<Order> orders = orderRepository.getAllOrderByEmail(email);
+        attachDelivery(orders);
 for (Order order : orders) {
  order.setOrderItems(  allOrderItemsInfo(
         orderRepository.getOrderItemsByOrderId(order.getId())));

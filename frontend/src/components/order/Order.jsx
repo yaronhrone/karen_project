@@ -6,7 +6,7 @@ import UserContext from '../../contexts/UserContext';
 import { useNavigate } from 'react-router-dom';
 import OrderFinish from './OrderFinish';
 import './Order.css';
-import { addItemToOrder, applyCouponToOrder, deleteOrderById, removeBoxFromOrder, removeCouponFromOrder, removeItemFromOrder, updateOrder } from '../../service/apiService';
+import { addItemToOrder, applyCouponToOrder, deleteOrderById, removeBoxFromOrder, removeCouponFromOrder, removeItemFromOrder, updateOrder, getDeliveryCities, getLastDelivery, setOrderDelivery, removeOrderDelivery } from '../../service/apiService';
 import { cartContext } from '../../contexts/CartContext';
 import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import ChocolateLoader from '../common/ChocolateLoader';
@@ -40,6 +40,9 @@ function Order() {
   const [showSentDialog, setShowSentDialog] = useState(false);
   // Which group the page shows: 'new' (default) | 'waiting' | 'previous'.
   const [activeTab, setActiveTab] = useState('new');
+  // Delivery: the places Keren delivers to, and the customer's last delivery (to prefill).
+  const [deliveryOptions, setDeliveryOptions] = useState(null);
+  const [lastDelivery, setLastDelivery] = useState(null);
 
 
 
@@ -99,6 +102,8 @@ function Order() {
     }
     if (currentUser) {
       fetchOrders();
+      getDeliveryCities().then(r => setDeliveryOptions(Array.isArray(r.data) ? r.data : [])).catch(() => setDeliveryOptions(null));
+      getLastDelivery().then(r => setLastDelivery(r.data || null)).catch(() => {});
     } else {
       fetchGuestCartDetails();
     }
@@ -157,6 +162,23 @@ const remove = async (id) => {
         try {
             await removeCouponFromOrder();
             fetchOrders();
+        } catch (err) {}
+    };
+    // Both return a sentence to show when it failed, or '' when it worked.
+    const setDelivery = async (delivery) => {
+        try {
+            await setOrderDelivery(delivery);
+            await fetchOrders();
+            return '';
+        } catch (err) {
+            if (err.code === "ERR_NETWORK") return "שגיאת רשת: בדוק/י את החיבור לאינטרנט ונסה/י שוב.";
+            return typeof err.response?.data === 'string' && err.response.data ? err.response.data : "לא הצלחנו לשמור את פרטי המשלוח, נסו שוב";
+        }
+    };
+    const removeDelivery = async () => {
+        try {
+            await removeOrderDelivery();
+            await fetchOrders();
         } catch (err) {}
     };
     const deleteOrder = async (id) => {
@@ -280,6 +302,11 @@ const remove = async (id) => {
                         sendOrder={sendOrder}
                         applyCoupon={applyCoupon}
                         removeCoupon={removeCoupon}
+                        deliveryOptions={deliveryOptions}
+                        lastDelivery={lastDelivery}
+                        profileAddress={currentUser.address}
+                        setDelivery={setDelivery}
+                        removeDelivery={removeDelivery}
                       />
                     : <p className='orders-empty'>אין הזמנה פתוחה כרגע</p>}
                 </>

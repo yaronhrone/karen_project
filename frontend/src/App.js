@@ -19,6 +19,7 @@ import Admin from './components/admin/Admin';
 import AdminOrders from './components/admin/AdminOrders';
 import AdminProducts from './components/admin/AdminProducts';
 import AdminCoupons from './components/admin/AdminCoupons';
+import AdminDelivery from './components/admin/AdminDelivery';
 import AdminUsers from './components/admin/AdminUsers';
 import Footer from './components/layout/Footer';
 import SearchPage from './components/search-page/SearchPage';
@@ -101,6 +102,7 @@ function App() {
                   <Route path="orders" element={<AdminOrders />} />
                   <Route path="products" element={<AdminProducts />} />
                   <Route path="coupons" element={<AdminCoupons />} />
+                  <Route path="delivery" element={<AdminDelivery />} />
                   <Route path="users" element={<AdminUsers />} />
                 </Route>
                 <Route path='/search/:id' element={<SearchPage />} />

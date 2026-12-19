@@ -212,3 +212,34 @@ export const updateAdminCoupon = (code, coupon) => {
 export const setAdminCouponActive = (code, active) => {
     return axios.put(`${BASE_URL}/admin/coupons/${encodeURIComponent(code)}/active?active=${active}`, null, { headers: getAuthHeader() });
 }
+
+// Delivery: the places a customer can pick, their last delivery (to fill the
+// form in), choosing delivery for the open order, and going back to pickup.
+export const getDeliveryCities = () => {
+    return axios.get(`${BASE_URL}/order/delivery/cities`, { headers: getAuthHeader() });
+}
+export const getLastDelivery = () => {
+    return axios.get(`${BASE_URL}/order/delivery/last`, { headers: getAuthHeader() });
+}
+export const setOrderDelivery = (delivery) => {
+    return axios.put(`${BASE_URL}/order/delivery`, delivery, { headers: getAuthHeader() });
+}
+export const removeOrderDelivery = () => {
+    return axios.delete(`${BASE_URL}/order/delivery`, { headers: getAuthHeader() });
+}
+// Keren's delivery page (admin only - the server checks the role too).
+export const getAdminDelivery = () => {
+    return axios.get(`${BASE_URL}/admin/delivery`, { headers: getAuthHeader() });
+}
+export const createDeliveryZone = (zone) => {
+    return axios.post(`${BASE_URL}/admin/delivery/zones`, zone, { headers: getAuthHeader() });
+}
+export const updateDeliveryZone = (id, zone) => {
+    return axios.put(`${BASE_URL}/admin/delivery/zones/${id}`, zone, { headers: getAuthHeader() });
+}
+export const addDeliveryCity = (zoneId, city) => {
+    return axios.post(`${BASE_URL}/admin/delivery/zones/${zoneId}/cities`, { city }, { headers: getAuthHeader() });
+}
+export const removeDeliveryCity = (city) => {
+    return axios.post(`${BASE_URL}/admin/delivery/cities/remove`, { city }, { headers: getAuthHeader() });
+}
