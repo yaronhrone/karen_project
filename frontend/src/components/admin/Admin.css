@@ -510,11 +510,80 @@
     color: var(--color-text);
 }
 
-/* Delivery admin page */
-.admin-delivery { max-width: 680px; margin: 0 auto; padding: 12px; text-align: right; }
-.admin-zone { border: 1px solid var(--color-border, #ddd); border-radius: 12px; padding: 12px; margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
-.admin-zone label { display: flex; flex-direction: column; gap: 4px; }
-.admin-zone input { padding: 8px; direction: rtl; }
-.admin-zone-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-.admin-cities { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.admin-cities li { border: 1px solid var(--color-border, #ddd); border-radius: 16px; padding: 2px 10px; }
+/* Delivery admin page (AdminDelivery) - same cards as the coupons page */
+.admin-delivery .delivery-new-btn{ align-self: flex-start; }
+.delivery-zone{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.delivery-zone-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    text-align: right;
+}
+.delivery-zone-name{
+    font-family: var(--font-heading);
+    font-size: 22px;
+    color: var(--color-heading);
+}
+.delivery-zone-sum{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-muted);
+    font-size: 15px;
+    margin-inline-start: auto;
+}
+.delivery-chevron{ color: var(--color-heading); font-size: 13px; }
+.delivery-zone-body{ border-top: 1px solid var(--color-bg-alt); padding-top: 12px; }
+.delivery-cities-title{ margin: 4px 0 0; font-size: 16px; color: var(--color-heading); }
+.admin-cities{
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.admin-cities li{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 16px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-bg-alt);
+    font-size: 15px;
+}
+.admin-cities li button{
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    padding: 0 4px;
+}
+.admin-cities li button:hover{ color: #8a2020; }
+.delivery-no-cities{ color: var(--color-text-muted); }
+.delivery-add-city{ display: flex; gap: 8px; flex-wrap: wrap; }
+.delivery-add-city input,
+.delivery-zone-body input{
+    border: 1px solid var(--color-bg-alt);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: 15px;
+}
+.delivery-add-city input{ flex: 1 1 180px; }
