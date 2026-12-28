@@ -28,8 +28,8 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      timeout: 2s
-      connect-timeout: 2s
+      timeout: 500ms
+      connect-timeout: 500ms
 
 # spring-boot-starter-data-redis + the actuator (already a dependency) auto-
 # configures a Redis health indicator that participates in /actuator/health -

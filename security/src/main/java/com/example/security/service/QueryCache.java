@@ -29,6 +29,8 @@ public class QueryCache {
 
     @Autowired(required = false)
     private StringRedisTemplate redis;
+    @Autowired(required = false)
+    private RedisGate gate;
     @Autowired
     private ObjectMapper mapper;
     @Value("${app-cache.enabled:true}")
@@ -36,10 +38,22 @@ public class QueryCache {
     @Value("${app-cache.ttl-minutes:10}")
     private long ttlMinutes;
 
+    private boolean usable() {
+        return enabled && redis != null && (gate == null || gate.available());
+    }
+
+    private void failed(String what, Exception e) {
+        if (gate != null) {
+            gate.failed(what, e);
+        } else {
+            log.warn("{}: {}", what, e.toString());
+        }
+    }
+
     // Redis may outlive a deploy; a migration at startup can change rows without evicting. Start clean.
     @EventListener(ApplicationReadyEvent.class)
     void clearOnStartup() {
-        if (!enabled || redis == null) {
+        if (!usable()) {
             return;
         }
         try {
@@ -48,12 +62,12 @@ public class QueryCache {
                 redis.delete(keys);
             }
         } catch (Exception e) {
-            log.warn("cache not cleared at startup: {}", e.toString());
+            failed("cache not cleared at startup", e);
         }
     }
 
     public <T> T get(String key, TypeReference<T> type, Supplier<T> loader) {
-        if (!enabled || redis == null) {
+        if (!usable()) {
             return loader.get();
         }
         String fullKey = PREFIX + key;
@@ -63,19 +77,21 @@ public class QueryCache {
                 return mapper.readValue(json, type);
             }
         } catch (Exception e) {
-            log.warn("cache read failed for {}: {}", key, e.toString());
+            failed("cache read " + key, e);
         }
         T value = loader.get();
-        if (value != null) {
+        if (value != null && usable()) {
             try {
                 redis.opsForValue().set(fullKey, mapper.writeValueAsString(value), Duration.ofMinutes(ttlMinutes));
             } catch (Exception e) {
-                log.warn("cache write failed for {}: {}", key, e.toString());
+                failed("cache write " + key, e);
             }
         }
         return value;
     }
 
+    // Never skipped by the gate: a skipped eviction would leave stale data for the whole TTL if
+    // Redis comes back inside the cooldown. With the client failing fast it costs nothing.
     public void evict(String... keys) {
         if (!enabled || redis == null) {
             return;
@@ -84,7 +100,7 @@ public class QueryCache {
             try {
                 redis.delete(PREFIX + key);
             } catch (Exception e) {
-                log.warn("cache evict failed for {}: {}", key, e.toString());
+                failed("cache evict " + key, e);
             }
         }
     }
