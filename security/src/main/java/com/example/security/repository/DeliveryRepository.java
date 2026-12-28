@@ -4,7 +4,7 @@ import com.example.security.model.DeliveryOption;
 import com.example.security.model.DeliveryZoneView;
 import com.example.security.model.OrderDelivery;
 import com.example.security.service.QueryCache;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

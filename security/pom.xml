@@ -11,7 +11,7 @@
 		     being the service that issues JWTs and hashes passwords - bumped
 		     to match. spring-cloud-dependencies below bumped alongside it to
 		     the release train that actually pairs with Boot 3.4.x. -->
-		<version>3.4.5</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 
@@ -31,7 +31,7 @@
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
 				<artifactId>spring-cloud-dependencies</artifactId>
-				<version>2024.0.1</version>
+				<version>2026.0.1</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -186,6 +186,17 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- Boot 4 moved TestRestTemplate out of spring-boot-starter-test -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-resttestclient</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-restclient</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>

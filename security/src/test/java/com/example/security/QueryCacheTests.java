@@ -2,10 +2,9 @@ package com.example.security;
 
 import com.example.security.model.Coupon;
 import com.example.security.service.QueryCache;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -39,8 +38,7 @@ class QueryCacheTests {
         when(redis.opsForValue()).thenReturn(ops);
         cache = new QueryCache();
         ReflectionTestUtils.setField(cache, "redis", redis);
-        ReflectionTestUtils.setField(cache, "mapper", new ObjectMapper().registerModule(new JavaTimeModule())
-                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS));
+        ReflectionTestUtils.setField(cache, "mapper", JsonMapper.builder().build());
         ReflectionTestUtils.setField(cache, "enabled", true);
         ReflectionTestUtils.setField(cache, "ttlMinutes", 10L);
     }
@@ -103,7 +101,7 @@ class QueryCacheTests {
     void aCouponSurvivesTheRoundTripThroughJson() throws Exception {
         Coupon c = new Coupon("OPENING10", 0, new BigDecimal("20.50"), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31),
                 true, 2, 50, "x");
-        ObjectMapper m = new ObjectMapper().registerModule(new JavaTimeModule()).disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        ObjectMapper m = JsonMapper.builder().build();
         String json = m.writeValueAsString(c);
         assertThat(m.readValue(json, Coupon.class)).isEqualTo(c);
         Coupon open = new Coupon("OPENING10", 10, LocalDate.of(2026, 12, 31), true);
