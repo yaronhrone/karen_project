@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import com.example.security.service.IdempotencyStore;
 import com.example.security.service.OrderLock;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -33,6 +34,8 @@ public class SecurityConfigure {
 
     @Autowired
     private OrderLock orderLock;
+    @Autowired
+    private IdempotencyStore idempotencyStore;
 
     // Defaults to localhost for local dev; override with the real deployed
     // frontend URL via this env var in production (see docker-compose.yml).
@@ -55,7 +58,9 @@ public class SecurityConfigure {
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // Stateless session management
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class)
                 // One cart operation at a time per customer (see OrderLock).
-                .addFilterAfter(new OrderLockFilter(orderLock), AuthorizationFilter.class);
+                .addFilterAfter(new OrderLockFilter(orderLock), AuthorizationFilter.class)
+                // Same Idempotency-Key = same answer, not done twice (see IdempotencyFilter); inside the lock.
+                .addFilterAfter(new IdempotencyFilter(idempotencyStore), OrderLockFilter.class);
 
         // Allow frame options for H2 console with the new API
         http.headers(headers -> headers

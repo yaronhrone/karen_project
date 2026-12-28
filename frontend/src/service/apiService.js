@@ -146,13 +146,35 @@ export const getAllFavoriteItems = () => {
     return axios.get(`${BASE_URL}/favorite/item`, { headers: getAuthHeader() });
 }
 // order
+
+// Idempotency-Key: one random key per action, kept for as long as that action is still in flight.
+// A double click (or a tap on a slow connection) sends the same key twice, and the server then does
+// the work once and answers the second request with the first answer. When the action finishes the
+// key is dropped, so the next click is a new action. See IdempotencyFilter on the server.
+const inFlightKeys = new Map();
+const newKey = () => (window.crypto && window.crypto.randomUUID
+    ? window.crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`);
+const withIdempotencyKey = (action, send) => {
+    let key = inFlightKeys.get(action);
+    if (!key) {
+        key = newKey();
+        inFlightKeys.set(action, key);
+    }
+    const done = () => { if (inFlightKeys.get(action) === key) inFlightKeys.delete(action); };
+    const request = send({ ...getAuthHeader(), "Idempotency-Key": key });
+    request.then(done, done);
+    return request;
+};
+
 export const addItemToOrder =  (id) => {
-    return axios.post(`${BASE_URL}/order/${id}`, null, { headers: getAuthHeader() });
+    return withIdempotencyKey(`add:${id}`, (headers) => axios.post(`${BASE_URL}/order/${id}`, null, { headers }));
 }
 // chocolates: [{ id, quantity }] - which chocolates fill the box and in how
 // many squares. The server recomputes price and checks the box is full.
 export const addBoxToOrder = (boxItemId, chocolates) => {
-    return axios.post(`${BASE_URL}/order/box`, { box_item_id: boxItemId, chocolates }, { headers: getAuthHeader() });
+    return withIdempotencyKey(`box:${boxItemId}:${JSON.stringify(chocolates)}`, (headers) =>
+        axios.post(`${BASE_URL}/order/box`, { box_item_id: boxItemId, chocolates }, { headers }));
 }
 export const updateBoxInOrder = (orderItemId, chocolates) => {
     return axios.put(`${BASE_URL}/order/box/${orderItemId}`, { chocolates }, { headers: getAuthHeader() });
@@ -170,7 +192,7 @@ export const removeItemFromOrder = (id) => {
     return axios.delete(`${BASE_URL}/order/item/${id}`, { headers: getAuthHeader() });
 }
 export const updateOrder = (note) => {
-    return axios.put(`${BASE_URL}/order`, { note }, { headers: getAuthHeader() });
+    return withIdempotencyKey("send-order", (headers) => axios.put(`${BASE_URL}/order`, { note }, { headers }));
 }
 // Coupons: only for a signed-in customer, applied to the open order. The
 // server checks the code and answers 400 with a sentence to show the customer.
