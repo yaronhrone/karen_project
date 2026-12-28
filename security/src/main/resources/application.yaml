@@ -161,3 +161,12 @@ app-cache:
   enabled: ${APP_CACHE_ENABLED:true}
   # Safety net only: every change by Keren evicts its entry at once.
   ttl-minutes: 10
+
+# One cart operation at a time per customer (see OrderLock): stops a double tap or two tabs from
+# creating two open orders or sending the same order twice. The Redis lock expires by itself after
+# ttl-seconds if the request holding it dies; a request waits up to wait-seconds for the one before it.
+order-lock:
+  enabled: ${ORDER_LOCK_ENABLED:true}
+  use-redis: true
+  ttl-seconds: 30
+  wait-seconds: 10
