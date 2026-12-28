@@ -27,6 +27,9 @@ public class ItemCacheService {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    @Autowired(required = false)
+    private RedisGate gate;
+
     @Value("${product-cache.ttl-hours}")
     private long ttlHours;
 
@@ -35,10 +38,14 @@ public class ItemCacheService {
 
     @SuppressWarnings("unchecked")
     public List<Items> getCategoryPage(String category, int page, int size) {
+        if (!usable()) {
+            return null;
+        }
         try {
             Object cached = redisTemplate.opsForValue().get(categoryKey(category, page, size));
             return (List<Items>) cached;
         } catch (Exception e) {
+            failed(e);
             return null;
         }
     }
@@ -51,16 +58,24 @@ public class ItemCacheService {
             // still worth caching - a valid negative result).
             return;
         }
+        if (!usable()) {
+            return;
+        }
         try {
             redisTemplate.opsForValue().set(categoryKey(category, page, size), items, Duration.ofHours(ttlHours));
         } catch (Exception e) {
+            failed(e);
         }
     }
 
     public Items getById(int id) {
+        if (!usable()) {
+            return null;
+        }
         try {
             return (Items) redisTemplate.opsForValue().get(byIdKey(id));
         } catch (Exception e) {
+            failed(e);
             return null;
         }
     }
@@ -69,9 +84,13 @@ public class ItemCacheService {
         if (item == null) {
             return;
         }
+        if (!usable()) {
+            return;
+        }
         try {
             redisTemplate.opsForValue().set(byIdKey(id), item, Duration.ofHours(ttlHours));
         } catch (Exception e) {
+            failed(e);
         }
     }
 
@@ -79,6 +98,8 @@ public class ItemCacheService {
     // create/delete can shift what any page contains, not just page 1) -
     // category names are admin-controlled, no glob-special-character risk
     // worth guarding against here.
+    // Evictions are never skipped by the gate: if Redis is back inside the cooldown, a skipped
+    // eviction would leave stale entries for hours. With the client failing fast they cost nothing.
     public void evictCategory(String category) {
         try {
             Set<String> keys = new HashSet<>();
@@ -92,6 +113,7 @@ public class ItemCacheService {
                 redisTemplate.delete(keys);
             }
         } catch (Exception e) {
+            failed(e);
         }
     }
 
@@ -99,6 +121,17 @@ public class ItemCacheService {
         try {
             redisTemplate.delete(byIdKey(id));
         } catch (Exception e) {
+            failed(e);
+        }
+    }
+
+    private boolean usable() {
+        return gate == null || gate.available();
+    }
+
+    private void failed(Exception e) {
+        if (gate != null) {
+            gate.failed("item cache", e);
         }
     }
 
