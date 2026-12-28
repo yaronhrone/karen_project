@@ -170,3 +170,9 @@ order-lock:
   use-redis: true
   ttl-seconds: 30
   wait-seconds: 10
+
+# A request that carries an Idempotency-Key header (add to cart, send order) is carried out once:
+# the same key again gets the first answer back (see IdempotencyFilter / IdempotencyStore).
+idempotency:
+  enabled: true
+  ttl-hours: 24
