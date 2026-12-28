@@ -2,7 +2,7 @@ package com.example.security.repository;
 
 import com.example.security.model.Coupon;
 import com.example.security.service.QueryCache;
-import com.fasterxml.jackson.core.type.TypeReference;
+import tools.jackson.core.type.TypeReference;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
