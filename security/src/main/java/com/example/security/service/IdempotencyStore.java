@@ -10,9 +10,9 @@ import java.time.Duration;
 /**
  * Remembers the answer given to a request that carried an Idempotency-Key, so the same request
  * sent again (a double click, a retry after a dropped connection) gets the same answer without
- * being carried out twice. Lives in Redis for a day. Fails open like the other Redis helpers:
- * with Redis down nothing is remembered and requests simply run (OrderLock still keeps them
- * one at a time).
+ * being carried out twice. Lives in Redis for a day. When Redis is down it falls back to a small
+ * in-memory copy (this app runs as one instance), kept for ten minutes, so a double click is still
+ * answered once. It never makes a request fail.
  */
 @Component
 public class IdempotencyStore {
@@ -31,11 +31,41 @@ public class IdempotencyStore {
     @Value("${idempotency.ttl-hours:24}")
     private long ttlHours;
 
+    // Fallback while Redis is unavailable: newest 5000 answers, at most ten minutes old.
+    private static final long MEMORY_TTL_MILLIS = 10 * 60 * 1000;
+    private record Entry(Stored stored, long expiresAt) {}
+    private final java.util.Map<String, Entry> memory = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(16, 0.75f, false) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, Entry> eldest) {
+                    return size() > 5000;
+                }
+            });
+
+    private Stored fromMemory(String key) {
+        Entry e = memory.get(key);
+        if (e == null) {
+            return null;
+        }
+        if (e.expiresAt() < System.currentTimeMillis()) {
+            memory.remove(key);
+            return null;
+        }
+        return e.stored();
+    }
+
     private boolean usable() {
         return enabled && redis != null && (gate == null || gate.available());
     }
 
     public Stored find(String key) {
+        if (!enabled) {
+            return null;
+        }
+        Stored local = fromMemory(key);
+        if (local != null) {
+            return local;
+        }
         if (!usable()) {
             return null;
         }
@@ -55,6 +85,10 @@ public class IdempotencyStore {
     }
 
     public void save(String key, Stored stored) {
+        if (!enabled) {
+            return;
+        }
+        memory.put(key, new Entry(stored, System.currentTimeMillis() + MEMORY_TTL_MILLIS));
         if (!usable()) {
             return;
         }
