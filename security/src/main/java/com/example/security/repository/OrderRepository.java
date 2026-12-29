@@ -146,7 +146,7 @@ public class OrderRepository {
     // Order Items
 
     public List<OrderItem> getOrderItems(int orderId) {
-        String sql = "SELECT * FROM " + ORDER_ITEM_TABLE + " WHERE order_id = ?";
+        String sql = "SELECT * FROM " + ORDER_ITEM_TABLE + " WHERE order_id = ? ORDER BY id";
         return jdbcTemplate.query(sql, new OrderItemsMapper(), orderId);
     }
 
@@ -180,7 +180,7 @@ public class OrderRepository {
     }
 
     public List<OrderItem> getOrderItemsByOrderId(int orderId) {
-        String sql = "SELECT * FROM " + ORDER_ITEM_TABLE + " WHERE order_id = ?";
+        String sql = "SELECT * FROM " + ORDER_ITEM_TABLE + " WHERE order_id = ? ORDER BY id";
         return jdbcTemplate.query(sql, new OrderItemsMapper(), orderId);
     }
 public void deleteOrderItemsByOrderId(int orderId, int productId) {
