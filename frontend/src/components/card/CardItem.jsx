@@ -12,6 +12,7 @@ import { cartContext } from '../../contexts/CartContext';
 import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '../common/ImageLightbox';
+import { allowGuestClick } from '../../service/guestClickGuard';
 
 // categoryPath: when set (Home's preview lists pass e.g. "/chocolates"), the
 // cart button no longer orders the item directly - it routes to the item's
@@ -110,7 +111,7 @@ function CardItem({ item, isFavoriteDefault, categoryPath }) {
             return;
         }
         if (currentUser === null) {
-            addToCart(item.id);
+            if (allowGuestClick(item.id)) addToCart(item.id);
             return;
         }
 

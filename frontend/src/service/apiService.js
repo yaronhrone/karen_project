@@ -147,10 +147,13 @@ export const getAllFavoriteItems = () => {
 }
 // order
 
-// Idempotency-Key: one random key per action, kept for as long as that action is still in flight.
-// A double click (or a tap on a slow connection) sends the same key twice, and the server then does
-// the work once and answers the second request with the first answer. When the action finishes the
-// key is dropped, so the next click is a new action. See IdempotencyFilter on the server.
+// Idempotency-Key: one random key per action, kept while that action is in flight AND for a short
+// moment after it started (DOUBLE_CLICK_MS). A double click is two clicks well under half a second
+// apart - the first request can already be finished when the second click comes, so keeping the key
+// only while the request is in flight was not enough. Both clicks send the same key, the server does
+// the work once and answers the second with the first answer. A click after that window is a new
+// action. See IdempotencyFilter on the server.
+const DOUBLE_CLICK_MS = 1200;
 const inFlightKeys = new Map();
 const newKey = () => (window.crypto && window.crypto.randomUUID
     ? window.crypto.randomUUID()
@@ -161,7 +164,12 @@ const withIdempotencyKey = (action, send) => {
         key = newKey();
         inFlightKeys.set(action, key);
     }
-    const done = () => { if (inFlightKeys.get(action) === key) inFlightKeys.delete(action); };
+    const startedAt = Date.now();
+    const done = () => {
+        const release = () => { if (inFlightKeys.get(action) === key) inFlightKeys.delete(action); };
+        const wait = DOUBLE_CLICK_MS - (Date.now() - startedAt);
+        if (wait > 0) setTimeout(release, wait); else release();
+    };
     const request = send({ ...getAuthHeader(), "Idempotency-Key": key });
     request.then(done, done);
     return request;

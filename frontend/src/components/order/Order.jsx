@@ -12,6 +12,7 @@ import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import ChocolateLoader from '../common/ChocolateLoader';
 import { boxSizeFromCategory } from '../../config/chocolateBoxes';
 import Modal from '../common/Modal';
+import { allowGuestClick } from '../../service/guestClickGuard';
 
 // Orders Keren is still working on - shown together, like the admin board.
 const WAITING_STATUSES = ['RECEIVED', 'IN_PROGRESS', 'READY'];
@@ -245,7 +246,7 @@ const remove = async (id) => {
               onRemoveBox={removeGuestBox}
               onEditBox={editGuestBox}
               totalPrice={guestTotalPrice}
-              onIncrement={(id) => addToCart(id)}
+              onIncrement={(id) => { if (allowGuestClick(id)) addToCart(id); }}
               onDecrement={(id) => decrementFromCart(id)}
             />
           )}
