@@ -1,6 +1,7 @@
 package com.example.security;
 
 import com.example.security.service.OrderLock;
+import com.example.security.service.RedisGate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -51,6 +52,7 @@ class OrderLockTests {
     private static OrderLock lockWith(StringRedisTemplate redis, boolean useRedis, long waitSeconds) {
         OrderLock l = new OrderLock();
         ReflectionTestUtils.setField(l, "redis", redis);
+        ReflectionTestUtils.setField(l, "gate", new RedisGate());
         ReflectionTestUtils.setField(l, "enabled", true);
         ReflectionTestUtils.setField(l, "useRedis", useRedis);
         ReflectionTestUtils.setField(l, "ttlSeconds", 30L);

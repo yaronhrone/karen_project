@@ -39,7 +39,6 @@ public class OrderLock {
     static final String PREFIX = "users:lock:order:";
     private static final int STRIPES = 256;
     private static final long RETRY_MILLIS = 25;
-    private static final long REDIS_COOLDOWN_MILLIS = 30_000;
     // Delete only if the value is still ours: after the TTL has run out somebody else may hold it.
     private static final DefaultRedisScript<Long> RELEASE = new DefaultRedisScript<>(
             "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
@@ -47,6 +46,8 @@ public class OrderLock {
 
     @Autowired(required = false)
     private StringRedisTemplate redis;
+    @Autowired(required = false)
+    private RedisGate gate;
     @Value("${order-lock.enabled:true}")
     private boolean enabled;
     @Value("${order-lock.use-redis:true}")
@@ -59,7 +60,6 @@ public class OrderLock {
     // A fixed set of locks shared by hash, so memory does not grow with the number of customers.
     // Two customers on the same stripe only ever wait for each other for the length of one request.
     private final ReentrantLock[] local = new ReentrantLock[STRIPES];
-    private volatile long redisSkipUntil;
 
     public OrderLock() {
         for (int i = 0; i < STRIPES; i++) {
@@ -122,7 +122,7 @@ public class OrderLock {
 
     /** The Redis token when the Redis lock is held, null when it is not used or Redis is unavailable. */
     private String takeRedis(String key, long deadline, ReentrantLock mine) {
-        if (!useRedis || redis == null || System.currentTimeMillis() < redisSkipUntil) {
+        if (!useRedis || redis == null || (gate != null && !gate.available())) {
             return null;
         }
         String token = UUID.randomUUID().toString();
@@ -144,8 +144,11 @@ public class OrderLock {
             mine.unlock();
             throw new BusyException();
         } catch (Exception e) {
-            redisSkipUntil = System.currentTimeMillis() + REDIS_COOLDOWN_MILLIS;
-            log.warn("order lock: Redis unavailable, using the in-process lock only: {}", e.toString());
+            if (gate != null) {
+                gate.failed("order lock", e);
+            } else {
+                log.warn("order lock: Redis unavailable, using the in-process lock only: {}", e.toString());
+            }
             return null;
         }
     }
