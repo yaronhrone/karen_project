@@ -32,6 +32,26 @@
   font-size: 28px;
 }
 
+.navbar-quick {
+  display: none;
+  align-items: center;
+  gap: 14px;
+}
+
+.navbar-quick svg {
+  font-size: 26px;
+}
+
+.nav-icon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-icon-link svg {
+  font-size: 22px;
+}
+
 .links .custom-link {
   color: rgba(255, 255, 255, 0.9);
 }
@@ -258,6 +278,10 @@
   }
 
   .navbar-toggle {
+    display: flex;
+  }
+
+  .navbar-quick {
     display: flex;
   }
 

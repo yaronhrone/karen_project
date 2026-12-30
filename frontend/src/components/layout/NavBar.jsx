@@ -8,6 +8,8 @@ import {  getItemByName, logout } from '../../service/apiService';
 import SearchIcon from '@mui/icons-material/Search';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
+import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ChocolateLoader from '../common/ChocolateLoader';
 
 function NavBar() {
@@ -72,6 +74,12 @@ const handleSearch =  (e) => {
  >
    {isMobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
  </button>
+ {/* Cart + favorites stay visible on a phone without opening the drawer
+     (hidden on desktop, where the same links sit in the nav row below). */}
+ <div className='navbar-quick'>
+   <CustomLink to={'/order'} aria-label='העגלה שלי'><ShoppingCartOutlinedIcon /></CustomLink>
+   <CustomLink to={'/favorite'} aria-label='המועדפים שלי'><FavoriteBorderIcon /></CustomLink>
+ </div>
  {/* Everything below collapses into the mobile drawer together - closing it
      on any real navigation (a link or a search result) so it doesn't keep
      covering the new page after tapping through. The toggle button and the
@@ -109,8 +117,8 @@ const handleSearch =  (e) => {
 </div>
 <div className='auth '>
 
-<CustomLink to={'/favorite'}>מועדפים</CustomLink>
-<CustomLink to={'/order'}>הזמנות</CustomLink>
+<CustomLink to={'/favorite'} className='nav-icon-link'><FavoriteBorderIcon /> המועדפים שלי</CustomLink>
+<CustomLink to={'/order'} className='nav-icon-link'><ShoppingCartOutlinedIcon /> העגלה שלי</CustomLink>
 </div>
 {( isRequestToGetCurrentUserDone && !currentUser ) && 
 <div className='auth'>
