@@ -15,6 +15,8 @@ function Footer() {
         <li><CustomerLink to={'/chocolates'}>פרלינים</CustomerLink></li>
         <li><CustomerLink to={'/cakes'}>עוגות</CustomerLink></li>
         <li><CustomerLink to={'/cookies'}>עוגיות</CustomerLink></li>
+        {/* DESSERT-CUPS-HIDDEN: uncomment together with the /dessert-cups route in App.js */}
+        {/* <li><CustomerLink to={'/dessert-cups'}>קינוחי כוסות</CustomerLink></li> */}
       </ul>
       <ul className='footer_col'>
         <li className='footer_col_title'>יצירת קשר</li>

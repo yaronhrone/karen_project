@@ -5,6 +5,7 @@ import com.example.security.model.*;
 import com.example.security.repository.DeliveryRepository;
 import com.example.security.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -56,6 +57,17 @@ public class OrderService {
     // never ordered on their own.
     private static final String BOX_CATEGORY_PREFIX = "chocolate-box-";
     private static final String CHOCOLATE_CATEGORY = "chocolate";
+    private static final String DESSERT_CUP_CATEGORY = "dessert-cup";
+    // Dessert cups are ordered per kind: the first add of a kind puts this many
+    // in the cart (it is the smallest batch that is made), every further add is
+    // one more, and taking one away at this amount removes the whole line.
+    // Change it in application.yaml (dessert-cups.min), not here.
+    @Value("${dessert-cups.min:10}")
+    private int dessertCupMin = 10;
+
+    private boolean isDessertCup(Item item) {
+        return item != null && DESSERT_CUP_CATEGORY.equals(item.getCategory());
+    }
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static Integer boxSize(Item item) {
@@ -159,7 +171,7 @@ public class OrderService {
     }
     public String addToOrder(String email ,int productId) {
           int orderId;
-          int quantity = 1;
+          int quantity;
           // Check the product exists before touching any order state - a
           // nonexistent/deleted productId used to NPE straight through
           // .getPrice() below (only after possibly already creating a new
@@ -174,7 +186,9 @@ public class OrderService {
           }
           List<Order> openOrders = orderRepository.getAllOrderOpen(email);
           int inCart = openOrders.isEmpty() ? 0 : orderRepository.getProductQuantityFromOrder(openOrders.getFirst().getId(), productId);
-          assertInStock(Map.of(productId, inCart + 1), List.of(productId));
+          // A kind of dessert cup that is not in the cart yet starts at the minimum batch.
+          int firstQuantity = isDessertCup(product) ? Math.max(1, dessertCupMin) : 1;
+          assertInStock(Map.of(productId, inCart == 0 ? firstQuantity : inCart + 1), List.of(productId));
            if (openOrders.isEmpty()) {
              orderId =  createOrder(email);
 
@@ -187,6 +201,7 @@ public class OrderService {
                    return " The item added successfully";
                }
            }
+           quantity = firstQuantity;
            OrderItem orderItem = new OrderItem();
            orderItem.setProductId(productId);
            orderItem.setOrderId(orderId);
@@ -443,7 +458,10 @@ public class OrderService {
             return "Product not found in order";
         }
         int quantity = orderRepository.getProductQuantityFromOrder(orderId,productId );
-        if (quantity == 1) {
+        // A dessert-cup line cannot sit below the minimum batch: at the minimum
+        // (or less) the whole line goes, like removing the last unit of a normal item.
+        int removeLineAt = isDessertCup(itemService.getItemById(productId)) ? Math.max(1, dessertCupMin) : 1;
+        if (quantity <= removeLineAt) {
             orderRepository.deleteOrderItemsByOrderId(orderId, productId);
             if (orderRepository.getOrderItemsByOrderId(orderId).isEmpty()){
             orderRepository.deleteOrder(orderId);}

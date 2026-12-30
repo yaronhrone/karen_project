@@ -15,6 +15,7 @@ import NotFound from './components/not-found/NotFound';
 import Favorite from './components/favorite/Favorite';
 import { fetchCurrentUser, logout } from './service/apiService';
 import CookieList from './components/product-lists/CookieList';
+// DESSERT-CUPS-HIDDEN: import DessertCupList from './components/product-lists/DessertCupList';
 import Admin from './components/admin/Admin';
 import AdminOrders from './components/admin/AdminOrders';
 import AdminProducts from './components/admin/AdminProducts';
@@ -90,6 +91,8 @@ function App() {
                 <Route path="/chocolates" element={<ChocolateBoxesPage />} />
                 <Route path="/cakes" element={<CakeList />} />
                 <Route path="/cookies" element={<CookieList />} />
+                {/* DESSERT-CUPS-HIDDEN: uncomment together with the import above, when Keren starts adding the products in production */}
+                {/* <Route path="/dessert-cups" element={<DessertCupList />} /> */}
                 <Route path="/favorite" element={<Favorite />} />
                 <Route path="/order" element={<Order />} />
                 <Route path="/login" element={<Login />} />

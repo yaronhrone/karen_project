@@ -1,10 +1,11 @@
 import { mergeGuestDataToAccount } from './mergeGuestData';
-import { addItemToOrder, addItemToFavorite, addBoxToOrder } from './apiService';
+import { addItemToOrder, addItemToFavorite, addBoxToOrder, getItemById } from './apiService';
 
 jest.mock('./apiService', () => ({
     addItemToOrder: jest.fn(),
     addItemToFavorite: jest.fn(),
     addBoxToOrder: jest.fn(),
+    getItemById: jest.fn(),
 }));
 
 const httpError = (status) => Object.assign(new Error('x'), { response: { status } });
@@ -90,5 +91,18 @@ describe('chocolate boxes', () => {
         await runBoxes([box]);
         expect(addBoxToOrder).toHaveBeenCalledTimes(1);
         expect(addBox).not.toHaveBeenCalled();
+    });
+});
+
+describe('dessert cups in a guest cart', () => {
+    test('12 cups of one kind are replayed as 1 + 2 more calls, not 12', async () => {
+        getItemById.mockResolvedValue({ id: 5, category: 'dessert-cup' });
+        await mergeGuestDataToAccount(Array(12).fill(5), [], { clearCart, clearFavorites, addToCart });
+        expect(addItemToOrder).toHaveBeenCalledTimes(3);
+    });
+    test('12 units of an ordinary item are all replayed', async () => {
+        getItemById.mockResolvedValue({ id: 6, category: 'cookie' });
+        await mergeGuestDataToAccount(Array(12).fill(6), [], { clearCart, clearFavorites, addToCart });
+        expect(addItemToOrder).toHaveBeenCalledTimes(12);
     });
 });

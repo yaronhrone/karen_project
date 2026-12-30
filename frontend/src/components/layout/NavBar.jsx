@@ -97,6 +97,8 @@ const handleSearch =  (e) => {
 <CustomLink to={'/chocolates'}>פרלינים</CustomLink>
 <CustomLink to={'/cakes'}>עוגות</CustomLink>
 <CustomLink to={'/cookies'}>עוגיות</CustomLink>
+{/* DESSERT-CUPS-HIDDEN: uncomment together with the /dessert-cups route in App.js */}
+{/* <CustomLink to={'/dessert-cups'}>קינוחי כוסות</CustomLink> */}
 </div>
 <div 
   className='search-area'

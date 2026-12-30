@@ -31,7 +31,9 @@ useEffect(() => {
 }, [cartBoxes]);
 
 
-const addToCart = (item) => {
+// firstQuantity: how many units go in when this id is not in the cart yet
+// (dessert cups start at their minimum batch); every later add is one more.
+const addToCart = (item, firstQuantity = 1) => {
     // Functional update, like decrementFromCart below - addToCart is called
     // synchronously in a loop when a guest checks out multiple units
     // (ChocolateList.sendOrder), and closing over the outer `cartItems`
@@ -39,7 +41,9 @@ const addToCart = (item) => {
     // the last call's result survived - a guest ordering several chocolates
     // at quantity >1 ended up with almost everything silently dropped from
     // their cart.
-    setcartItems(prev => [...prev, item]);
+    setcartItems(prev => (prev.includes(item) || firstQuantity <= 1)
+        ? [...prev, item]
+        : [...prev, ...Array(firstQuantity).fill(item)]);
 };
 const removeFromCart = (itemId) => {
     // cartItems holds raw item ids (addToCart is always called with an id,

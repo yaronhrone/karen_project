@@ -13,6 +13,7 @@ import ChocolateLoader from '../common/ChocolateLoader';
 import { boxSizeFromCategory } from '../../config/chocolateBoxes';
 import Modal from '../common/Modal';
 import { allowGuestClick } from '../../service/guestClickGuard';
+import { isDessertCup, DESSERT_CUP_MIN } from '../../config/dessertCups';
 
 // Orders Keren is still working on - shown together, like the admin board.
 const WAITING_STATUSES = ['RECEIVED', 'IN_PROGRESS', 'READY'];
@@ -25,7 +26,7 @@ function Order() {
   const [orders, setOrder] = useState([]);
   const navigate = useNavigate();
   const [errorFromServer, setErrorFromServer] = useState('');
-  const { cartItems, addToCart, decrementFromCart, cartBoxes, removeBox: removeGuestBox } = useContext(cartContext);
+  const { cartItems, addToCart, decrementFromCart, removeFromCart: removeGuestLine, cartBoxes, removeBox: removeGuestBox } = useContext(cartContext);
   const { syncFromOrders } = useContext(OpenOrderContext);
   const [guestCartDetails, setGuestCartDetails] = useState([]);
   // How many of the older ("previous") orders to show, below the current
@@ -247,7 +248,12 @@ const remove = async (id) => {
               onEditBox={editGuestBox}
               totalPrice={guestTotalPrice}
               onIncrement={(id) => { if (allowGuestClick(id)) addToCart(id); }}
-              onDecrement={(id) => decrementFromCart(id)}
+              onDecrement={(id) => {
+                // A dessert-cup line cannot sit below its minimum batch: at the minimum the whole line goes.
+                const line = guestCartDetails.find(({ item }) => item.id === id);
+                if (line && isDessertCup(line.item) && line.quantity <= DESSERT_CUP_MIN) removeGuestLine(id);
+                else decrementFromCart(id);
+              }}
             />
           )}
       </div>

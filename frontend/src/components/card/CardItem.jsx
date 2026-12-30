@@ -13,6 +13,7 @@ import { OpenOrderContext } from '../../contexts/OpenOrderContext';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '../common/ImageLightbox';
 import { allowGuestClick } from '../../service/guestClickGuard';
+import { isDessertCup, DESSERT_CUP_MIN } from '../../config/dessertCups';
 
 // categoryPath: when set (Home's preview lists pass e.g. "/chocolates"), the
 // cart button no longer orders the item directly - it routes to the item's
@@ -111,7 +112,7 @@ function CardItem({ item, isFavoriteDefault, categoryPath }) {
             return;
         }
         if (currentUser === null) {
-            if (allowGuestClick(item.id)) addToCart(item.id);
+            if (allowGuestClick(item.id)) addToCart(item.id, isDessertCup(item) ? DESSERT_CUP_MIN : 1);
             return;
         }
 
@@ -180,6 +181,7 @@ function CardItem({ item, isFavoriteDefault, categoryPath }) {
                             {error && <div className="error">{error}</div>}
                             <h3>{item.name} </h3>
                             {soldOut ? <h3 className='sold-out-tag'>חסר במלאי</h3> : <h3>{isChocolate ? '—' : `₪${item.price}`}</h3>}
+                            {isDessertCup(item) && <p className='cup-min-note'>מינימום {DESSERT_CUP_MIN} כוסות</p>}
                         </div>
 
                         <div>

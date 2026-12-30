@@ -95,6 +95,9 @@ export const getAllCookie =  (page , size) => {
     return axios.get(`${BASE_URL_PROTUCT}/get_by_category/cookie/?page=${page}&size=${size}`);
     
 }
+export const getAllDessertCup = (page, size) => {
+    return axios.get(`${BASE_URL_PROTUCT}/get_by_category/dessert-cup/?page=${page}&size=${size}`);
+}
 // Chocolate boxes are catalog items in the category chocolate-box-<size>
 // (the size is how many chocolates the box holds).
 export const getChocolateBoxes = () => {

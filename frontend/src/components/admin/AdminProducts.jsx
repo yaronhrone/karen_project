@@ -277,6 +277,7 @@ if (!(file instanceof File)) {
                     <option value="chocolate">שוקולד</option>
                     <option value="cake">עוגה</option>
                     <option value="cookie">עוגיה</option>
+                    <option value="dessert-cup">קינוח כוסות</option>
                 </select>
                 <label>
                     צמחוני:
@@ -322,6 +323,7 @@ if (!(file instanceof File)) {
                                     <option value="chocolate">שוקולד</option>
                                     <option value="cake">עוגה</option>
                                     <option value="cookie">עוגיה</option>
+                    <option value="dessert-cup">קינוח כוסות</option>
                                 </select>
                                 <label>  צמחוני:  <input className='veg' type="checkbox" checked={itemsFrom.veg} onChange={(e) => setItemsFrom({ ...itemsFrom, veg: e.target.checked })} /> </label>
                                 <button className='btn' type="submit">שמירה</button>

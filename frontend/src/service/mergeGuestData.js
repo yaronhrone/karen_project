@@ -1,4 +1,5 @@
-import { addItemToOrder, addItemToFavorite, addBoxToOrder } from './apiService';
+import { addItemToOrder, addItemToFavorite, addBoxToOrder, getItemById } from './apiService';
+import { isDessertCup, DESSERT_CUP_MIN } from '../config/dessertCups';
 
 // Called right after a successful login/register (password or Google), once
 // the JWT is already saved to localStorage. Replays whatever a guest built
@@ -48,7 +49,30 @@ export const mergeGuestDataToAccount = async (cartItems, favorites, { clearCart,
   const stillFailing = [];
   const stillFailingBoxes = [];
 
+  // The server puts a whole minimum batch in on the first add of a dessert cup,
+  // so the guest's units of one must not all be replayed one by one: the first
+  // call already stands for DESSERT_CUP_MIN of them. Only ids that have at
+  // least that many can be dessert cups (a guest cannot hold fewer), so only
+  // those are looked up.
+  const skipFirst = {};
+  for (const itemId of new Set(cartItems)) {
+    if (cartItems.filter((id) => id === itemId).length < DESSERT_CUP_MIN) continue;
+    try {
+      const item = await getItemById(itemId);
+      if (isDessertCup(item)) skipFirst[itemId] = DESSERT_CUP_MIN - 1;
+    } catch (err) { /* unknown item: replayed like any other */ }
+  }
+
+  const started = new Set();
   for (const itemId of cartItems) {
+    if (itemId in skipFirst) {
+      if (started.has(itemId)) {
+        // the first call already stood for the minimum batch
+        if (skipFirst[itemId] > 0) { skipFirst[itemId]--; continue; }
+      } else {
+        started.add(itemId);
+      }
+    }
     if (await mergeItem(addItemToOrder, itemId) === 'transient') {
       stillFailing.push(itemId);
     }

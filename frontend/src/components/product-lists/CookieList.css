@@ -5,3 +5,14 @@
   justify-content: center;
   margin-bottom: 24px;
 }
+
+.category-note {
+  text-align: center;
+  margin: 0 16px 16px;
+  color: var(--color-heading);
+}
+.cup-min-note {
+  font-size: 12px;
+  font-weight: normal;
+  margin: 0;
+}
