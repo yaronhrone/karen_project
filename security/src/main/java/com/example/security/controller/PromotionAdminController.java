@@ -30,9 +30,10 @@ public class PromotionAdminController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> create(@RequestPart("promotion") PromotionRequest request,
-                                         @RequestPart(value = "file", required = false) MultipartFile file) {
+                                         @RequestPart(value = "file", required = false) MultipartFile file,
+                                         @RequestPart(value = "background", required = false) MultipartFile background) {
         try {
-            promotionService.create(request, file);
+            promotionService.create(request, file, background);
             return ResponseEntity.ok("Promotion created");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -44,9 +45,10 @@ public class PromotionAdminController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> update(@PathVariable int id, @RequestPart("promotion") PromotionRequest request,
-                                         @RequestPart(value = "file", required = false) MultipartFile file) {
+                                         @RequestPart(value = "file", required = false) MultipartFile file,
+                                         @RequestPart(value = "background", required = false) MultipartFile background) {
         try {
-            promotionService.update(id, request, file);
+            promotionService.update(id, request, file, background);
             return ResponseEntity.ok("Promotion updated");
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());

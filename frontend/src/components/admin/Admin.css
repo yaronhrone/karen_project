@@ -641,3 +641,21 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.promo-remove {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.promo-color {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.promo-color input[type='color'] {
+  width: 56px;
+  height: 36px;
+  padding: 0;
+}

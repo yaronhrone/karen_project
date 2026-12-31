@@ -6,6 +6,7 @@ import './Admin.css';
 
 const EMPTY_FORM = {
     title: '', text: '', coupon_code: '', item_id: '', valid_from: '', valid_until: '', sort_order: '0', active: true,
+    background_color: '', remove_image: false, remove_background_image: false,
 };
 
 const formatDay = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -24,6 +25,8 @@ function AdminPromotions() {
     const [products, setProducts] = useState([]);
     const [form, setForm] = useState(EMPTY_FORM);
     const [file, setFile] = useState(null);
+    const [backgroundFile, setBackgroundFile] = useState(null);
+    const [current, setCurrent] = useState(null);
     const [fileKey, setFileKey] = useState(0);
     const [editing, setEditing] = useState(null);
     const [error, setError] = useState('');
@@ -58,7 +61,7 @@ function AdminPromotions() {
     const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
     const reset = () => {
-        setForm(EMPTY_FORM); setFile(null); setFileKey((k) => k + 1); setEditing(null); setError('');
+        setForm(EMPTY_FORM); setFile(null); setBackgroundFile(null); setCurrent(null); setFileKey((k) => k + 1); setEditing(null); setError('');
     };
 
     const startEdit = (p) => {
@@ -66,12 +69,15 @@ function AdminPromotions() {
         setMessage('');
         setError('');
         setFile(null);
+        setBackgroundFile(null);
+        setCurrent(p);
         setFileKey((k) => k + 1);
         setForm({
             title: p.title, text: p.text || '', coupon_code: p.coupon_code || '',
             item_id: p.item_id == null ? '' : String(p.item_id),
             valid_from: p.valid_from || '', valid_until: p.valid_until || '',
             sort_order: String(p.sort_order), active: p.active,
+            background_color: p.background_color || '', remove_image: false, remove_background_image: false,
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -80,6 +86,7 @@ function AdminPromotions() {
         const data = new FormData();
         data.append('promotion', new Blob([JSON.stringify(body)], { type: 'application/json' }));
         if (file) data.append('file', file);
+        if (backgroundFile) data.append('background', backgroundFile);
         return data;
     };
 
@@ -96,6 +103,9 @@ function AdminPromotions() {
             valid_until: form.valid_until || null,
             sort_order: Number(form.sort_order || 0),
             active: form.active,
+            background_color: form.background_color || null,
+            remove_image: form.remove_image,
+            remove_background_image: form.remove_background_image,
         };
         setBusy(true);
         try {
@@ -122,6 +132,7 @@ function AdminPromotions() {
             await updateAdminPromotion(p.id, buildFormData({
                 title: p.title, text: p.text, coupon_code: p.coupon_code, item_id: p.item_id,
                 valid_from: p.valid_from, valid_until: p.valid_until, sort_order: p.sort_order, active: !p.active,
+                background_color: p.background_color,
             }));
             await load();
         } catch {
@@ -154,8 +165,31 @@ function AdminPromotions() {
                 <label>טקסט (לא חובה, עד 500 תווים)
                     <textarea rows={4} value={form.text} onChange={set('text')} maxLength={500} />
                 </label>
-                <label>תמונה (לא חובה{editing ? ', בלי לבחור נשארת התמונה הנוכחית' : ''})
-                    <input key={fileKey} type='file' accept='image/*' onChange={(e) => setFile(e.target.files[0] || null)} />
+                <label>תמונת המוצר או המבצע (לא חובה{editing ? ', בלי לבחור נשארת התמונה הנוכחית' : ''})
+                    <input key={`p${fileKey}`} type='file' accept='image/*' onChange={(e) => setFile(e.target.files[0] || null)} />
+                </label>
+                {editing && current?.image && (
+                    <label className='promo-remove'>
+                        <img src={current.image} alt='' className='promo-admin-img' />
+                        <span><input type='checkbox' checked={form.remove_image} onChange={(e) => setForm({ ...form, remove_image: e.target.checked })} /> להסיר את התמונה</span>
+                    </label>
+                )}
+                <label>תמונת רקע (לא חובה - מאחורי הטקסט, למשל תמונה של איטליה)
+                    <input key={`b${fileKey}`} type='file' accept='image/*' onChange={(e) => setBackgroundFile(e.target.files[0] || null)} />
+                </label>
+                {editing && current?.background_image && (
+                    <label className='promo-remove'>
+                        <img src={current.background_image} alt='' className='promo-admin-img' />
+                        <span><input type='checkbox' checked={form.remove_background_image} onChange={(e) => setForm({ ...form, remove_background_image: e.target.checked })} /> להסיר את תמונת הרקע</span>
+                    </label>
+                )}
+                <label>צבע רקע (לא חובה - כשאין תמונת רקע)
+                    <div className='promo-color'>
+                        <input type='color' value={form.background_color || '#ffffff'} onChange={set('background_color')} />
+                        {form.background_color
+                            ? <button type='button' className='btn btn-ghost' onClick={() => setForm({ ...form, background_color: '' })}>בלי צבע</button>
+                            : <span>בלי צבע (לבן)</span>}
+                    </div>
                 </label>
                 <label>קוד קופון להצגה (לא חובה - הלקוחה מקלידה אותו בהזמנה)
                     <input value={form.coupon_code} onChange={set('coupon_code')} maxLength={50} dir='ltr' placeholder='SPRING10' />

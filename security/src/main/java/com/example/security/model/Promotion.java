@@ -18,5 +18,8 @@ public record Promotion(
         boolean active,
         @JsonProperty("valid_from") LocalDate validFrom,
         @JsonProperty("valid_until") LocalDate validUntil,
-        @JsonProperty("sort_order") int sortOrder) {
+        @JsonProperty("sort_order") int sortOrder,
+        @JsonProperty("background_color") String backgroundColor,
+        @JsonProperty("background_image") String backgroundImage,
+        @JsonProperty("background_img_id") String backgroundImgId) {
 }

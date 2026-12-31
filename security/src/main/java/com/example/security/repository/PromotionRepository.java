@@ -13,7 +13,7 @@ import java.util.List;
 @Repository
 public class PromotionRepository {
     private static final String COLUMNS =
-            "id, title, text, image, delete_img_id, coupon_code, item_id, active, valid_from, valid_until, sort_order";
+            "id, title, text, image, delete_img_id, coupon_code, item_id, active, valid_from, valid_until, sort_order, background_color, background_image, background_img_id";
 
     private static final RowMapper<Promotion> MAPPER = (rs, rowNum) -> {
         int itemId = rs.getInt("item_id");
@@ -23,7 +23,8 @@ public class PromotionRepository {
         return new Promotion(rs.getInt("id"), rs.getString("title"), rs.getString("text"), rs.getString("image"),
                 rs.getString("delete_img_id"), rs.getString("coupon_code"), item, rs.getBoolean("active"),
                 from == null ? null : from.toLocalDate(), until == null ? null : until.toLocalDate(),
-                rs.getInt("sort_order"));
+                rs.getInt("sort_order"), rs.getString("background_color"), rs.getString("background_image"),
+                rs.getString("background_img_id"));
     };
 
     @Autowired
@@ -47,18 +48,22 @@ public class PromotionRepository {
 
     public void insert(Promotion p) {
         jdbcTemplate.update("INSERT INTO promotions (title, text, image, delete_img_id, coupon_code, item_id, active,"
-                        + " valid_from, valid_until, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        + " valid_from, valid_until, sort_order, background_color, background_image, background_img_id)"
+                        + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 p.title(), p.text(), p.image(), p.deleteImgId(), p.couponCode(), p.itemId(), p.active(),
                 p.validFrom() == null ? null : Date.valueOf(p.validFrom()),
-                p.validUntil() == null ? null : Date.valueOf(p.validUntil()), p.sortOrder());
+                p.validUntil() == null ? null : Date.valueOf(p.validUntil()), p.sortOrder(),
+                p.backgroundColor(), p.backgroundImage(), p.backgroundImgId());
     }
 
     public void update(Promotion p) {
         jdbcTemplate.update("UPDATE promotions SET title = ?, text = ?, image = ?, delete_img_id = ?, coupon_code = ?,"
-                        + " item_id = ?, active = ?, valid_from = ?, valid_until = ?, sort_order = ? WHERE id = ?",
+                        + " item_id = ?, active = ?, valid_from = ?, valid_until = ?, sort_order = ?,"
+                        + " background_color = ?, background_image = ?, background_img_id = ? WHERE id = ?",
                 p.title(), p.text(), p.image(), p.deleteImgId(), p.couponCode(), p.itemId(), p.active(),
                 p.validFrom() == null ? null : Date.valueOf(p.validFrom()),
-                p.validUntil() == null ? null : Date.valueOf(p.validUntil()), p.sortOrder(), p.id());
+                p.validUntil() == null ? null : Date.valueOf(p.validUntil()), p.sortOrder(),
+                p.backgroundColor(), p.backgroundImage(), p.backgroundImgId(), p.id());
     }
 
     public void delete(int id) {

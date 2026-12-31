@@ -30,21 +30,17 @@ public class PromotionService {
         return repository.findAll();
     }
 
-    public void create(PromotionRequest request, MultipartFile file) throws IOException {
+    public void create(PromotionRequest request, MultipartFile file, MultipartFile background) throws IOException {
         validate(request);
-        String image = null;
-        String imageKey = null;
-        if (file != null && !file.isEmpty()) {
-            S3Service.UploadResult uploaded = s3Service.upload(file);
-            image = uploaded.url();
-            imageKey = uploaded.key();
-        }
-        repository.insert(build(0, request, image, imageKey));
+        S3Service.UploadResult picture = upload(file);
+        S3Service.UploadResult back = upload(background);
+        repository.insert(build(0, request, picture == null ? null : picture.url(), picture == null ? null : picture.key(),
+                back == null ? null : back.url(), back == null ? null : back.key()));
     }
 
     // A new picture replaces the old one (which is then deleted from storage);
-    // without one the promotion keeps its picture.
-    public void update(int id, PromotionRequest request, MultipartFile file) throws IOException {
+    // without one the promotion keeps its picture, unless she asked to remove it.
+    public void update(int id, PromotionRequest request, MultipartFile file, MultipartFile background) throws IOException {
         Promotion existing = repository.find(id);
         if (existing == null) {
             throw new IllegalArgumentException("המבצע לא קיים");
@@ -52,13 +48,33 @@ public class PromotionService {
         validate(request);
         String image = existing.image();
         String imageKey = existing.deleteImgId();
-        if (file != null && !file.isEmpty()) {
-            S3Service.UploadResult uploaded = s3Service.upload(file);
-            image = uploaded.url();
-            imageKey = uploaded.key();
-            deleteImage(existing.deleteImgId());
+        String backImage = existing.backgroundImage();
+        String backKey = existing.backgroundImgId();
+        S3Service.UploadResult picture = upload(file);
+        S3Service.UploadResult back = upload(background);
+        if (picture != null) {
+            deleteImage(imageKey);
+            image = picture.url();
+            imageKey = picture.key();
+        } else if (Boolean.TRUE.equals(request.removeImage())) {
+            deleteImage(imageKey);
+            image = null;
+            imageKey = null;
         }
-        repository.update(build(id, request, image, imageKey));
+        if (back != null) {
+            deleteImage(backKey);
+            backImage = back.url();
+            backKey = back.key();
+        } else if (Boolean.TRUE.equals(request.removeBackgroundImage())) {
+            deleteImage(backKey);
+            backImage = null;
+            backKey = null;
+        }
+        repository.update(build(id, request, image, imageKey, backImage, backKey));
+    }
+
+    private S3Service.UploadResult upload(MultipartFile file) throws IOException {
+        return file == null || file.isEmpty() ? null : s3Service.upload(file);
     }
 
     public void delete(int id) {
@@ -68,6 +84,7 @@ public class PromotionService {
         }
         repository.delete(id);
         deleteImage(existing.deleteImgId());
+        deleteImage(existing.backgroundImgId());
     }
 
     private void deleteImage(String key) {
@@ -93,15 +110,20 @@ public class PromotionService {
         if (r.couponCode() != null && r.couponCode().trim().length() > MAX_COUPON) {
             throw new IllegalArgumentException("קוד הקופון ארוך מדי");
         }
+        if (r.backgroundColor() != null && !r.backgroundColor().isBlank()
+                && !r.backgroundColor().trim().matches("#[0-9a-fA-F]{6}")) {
+            throw new IllegalArgumentException("צבע הרקע לא תקין");
+        }
         if (r.validFrom() != null && r.validUntil() != null && r.validUntil().isBefore(r.validFrom())) {
             throw new IllegalArgumentException("תאריך הסיום קודם לתאריך ההתחלה");
         }
     }
 
-    private static Promotion build(int id, PromotionRequest r, String image, String imageKey) {
+    private static Promotion build(int id, PromotionRequest r, String image, String imageKey, String backImage, String backKey) {
         String code = clean(r.couponCode());
         return new Promotion(id, r.title().trim(), clean(r.text()), image, imageKey,
                 code == null ? null : code.toUpperCase(), r.itemId(), r.active() == null || r.active(),
-                r.validFrom(), r.validUntil(), r.sortOrder() == null ? 0 : r.sortOrder());
+                r.validFrom(), r.validUntil(), r.sortOrder() == null ? 0 : r.sortOrder(),
+                clean(r.backgroundColor()), backImage, backKey);
     }
 }

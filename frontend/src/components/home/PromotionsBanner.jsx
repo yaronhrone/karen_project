@@ -5,6 +5,16 @@ import './PromotionsBanner.css';
 
 const ROTATE_MS = 6000;
 
+// Light text on a dark background (a picture, or a dark colour), dark text otherwise.
+const isDarkBackground = (p) => {
+  if (p.background_image) return true;
+  const m = /^#([0-9a-f]{6})$/i.exec(p.background_color || '');
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const luminance = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return luminance < 0.55;
+};
+
 // The "מבצעים" strip at the top of the home page. One card at a time, rotating
 // by itself when Keren has more than one promotion running. Renders nothing at
 // all while there is no promotion (or the request fails), so the page is
@@ -49,24 +59,33 @@ function PromotionsBanner() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className='promo-card' key={current.id}>
-        {current.image && <img className='promo-image' src={current.image} alt={current.title} />}
-        <div className='promo-body'>
-          <span className='promo-tag'>מבצעים וחידושים</span>
-          <h2 className='promo-title'>{current.title}</h2>
-          {current.text && <p className='promo-text'>{current.text}</p>}
-          <div className='promo-actions'>
-            {current.coupon_code && (
-              <button type='button' className='promo-coupon' onClick={copyCode} title='לחצו להעתקה'>
-                קוד קופון: <strong dir='ltr'>{current.coupon_code}</strong>
-                <span className='promo-copied'>{copied ? 'הועתק ✓' : 'העתקה'}</span>
-              </button>
-            )}
-            {current.item_id && (
-              <button type='button' className='btn' onClick={() => navigate(`/search/${current.item_id}`)}>
-                לצפייה במוצר
-              </button>
-            )}
+      <div
+        className={`promo-card ${isDarkBackground(current) ? 'promo-dark' : ''} ${current.background_image ? 'promo-has-bg' : ''}`}
+        key={current.id}
+        style={{
+          backgroundColor: current.background_color || undefined,
+          backgroundImage: current.background_image ? `url(${current.background_image})` : undefined,
+        }}
+      >
+        <div className='promo-inner'>
+          {current.image && <img className='promo-image' src={current.image} alt={current.title} />}
+          <div className='promo-body'>
+            <span className='promo-tag'>מבצעים וחידושים</span>
+            <h2 className='promo-title'>{current.title}</h2>
+            {current.text && <p className='promo-text'>{current.text}</p>}
+            <div className='promo-actions'>
+              {current.coupon_code && (
+                <button type='button' className='promo-coupon' onClick={copyCode} title='לחצו להעתקה'>
+                  קוד קופון: <strong dir='ltr'>{current.coupon_code}</strong>
+                  <span className='promo-copied'>{copied ? 'הועתק ✓' : 'העתקה'}</span>
+                </button>
+              )}
+              {current.item_id && (
+                <button type='button' className='btn' onClick={() => navigate(`/search/${current.item_id}`)}>
+                  לצפייה במוצר
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

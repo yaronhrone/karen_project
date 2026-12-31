@@ -152,5 +152,8 @@ CREATE TABLE promotions (
     valid_from DATE,
     valid_until DATE,
     sort_order INT NOT NULL DEFAULT 0,
+    background_color VARCHAR(20),
+    background_image VARCHAR(500),
+    background_img_id VARCHAR(255),
     PRIMARY KEY (id)
 );

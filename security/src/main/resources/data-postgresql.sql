@@ -199,3 +199,6 @@ CREATE TABLE IF NOT EXISTS promotions (
     sort_order INT NOT NULL DEFAULT 0,
     PRIMARY KEY (id)
 );
+ALTER TABLE promotions ADD COLUMN IF NOT EXISTS background_color VARCHAR(20);
+ALTER TABLE promotions ADD COLUMN IF NOT EXISTS background_image VARCHAR(500);
+ALTER TABLE promotions ADD COLUMN IF NOT EXISTS background_img_id VARCHAR(255);
