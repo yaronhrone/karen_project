@@ -48,6 +48,11 @@ kerendiamonds.co.il {
     handle /authenticate* {
         reverse_proxy users-service:8081
     }
+    # Public home-page promotions strip (GET only; Keren edits them under /admin/promotions).
+    handle /promotions* {
+        header Cache-Control "no-store"
+        reverse_proxy users-service:8081
+    }
     handle /users* {
         header Cache-Control "no-store"
         reverse_proxy users-service:8081

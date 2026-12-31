@@ -183,3 +183,19 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 -- crack them offline and log in as an admin. They were deleted from
 -- production on 2026-12-14. For local development, register a user through
 -- the site and set role = 'ADMIN' on it in your own local database.
+
+-- Home page promotions strip (Keren's promotions page). All optional except the title.
+CREATE TABLE IF NOT EXISTS promotions (
+    id INT GENERATED ALWAYS AS IDENTITY,
+    title VARCHAR(100) NOT NULL,
+    text VARCHAR(500),
+    image VARCHAR(500),
+    delete_img_id VARCHAR(255),
+    coupon_code VARCHAR(50),
+    item_id INT,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    valid_from DATE,
+    valid_until DATE,
+    sort_order INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id)
+);

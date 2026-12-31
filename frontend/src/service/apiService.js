@@ -87,6 +87,13 @@ export const getAllChocolate =  (page , size) => {
     return axios.get(`${BASE_URL_PROTUCT}/get_by_category/chocolate/?page=${page}&size=${size}`);
     
 } 
+// Home page promotions strip (public) and Keren's promotions page (admin).
+// The admin calls send multipart: a 'promotion' JSON part and an optional 'file'.
+export const getPromotions = () => axios.get(`${BASE_URL}/promotions`);
+export const getAdminPromotions = () => axios.get(`${BASE_URL}/admin/promotions`, { headers: getAuthHeader() });
+export const createAdminPromotion = (formData) => axios.post(`${BASE_URL}/admin/promotions`, formData, { headers: getAuthHeader() });
+export const updateAdminPromotion = (id, formData) => axios.put(`${BASE_URL}/admin/promotions/${id}`, formData, { headers: getAuthHeader() });
+export const deleteAdminPromotion = (id) => axios.delete(`${BASE_URL}/admin/promotions/${id}`, { headers: getAuthHeader() });
 export const getAllCake =  (page , size) => {
     return axios.get(`${BASE_URL_PROTUCT}/get_by_category/cake/?page=${page}&size=${size}`);
     

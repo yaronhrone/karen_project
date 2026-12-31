@@ -1,0 +1,134 @@
+.promo {
+  max-width: 1100px;
+  margin: 24px auto 8px;
+  padding: 0 24px;
+}
+
+.promo-card {
+  display: flex;
+  align-items: stretch;
+  direction: rtl;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-accent-soft, #e8d9c5);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  animation: promo-in 0.4s ease;
+}
+
+@keyframes promo-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.promo-image {
+  width: min(340px, 40%);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.promo-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 28px;
+  text-align: right;
+}
+
+.promo-tag {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--color-accent-hover);
+}
+
+.promo-title {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  color: var(--color-heading);
+}
+
+.promo-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--color-text);
+  white-space: pre-line;
+}
+
+.promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  align-items: center;
+}
+
+.promo-coupon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 2px dashed var(--color-accent-hover);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-heading);
+  font: inherit;
+  cursor: pointer;
+}
+
+.promo-coupon strong {
+  letter-spacing: 0.06em;
+}
+
+.promo-copied {
+  font-size: 13px;
+  color: var(--color-accent-hover);
+}
+
+.promo-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.promo-nav button {
+  border: none;
+  background: transparent;
+  color: var(--color-heading);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.promo-nav .promo-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-accent-soft, #ccc);
+}
+
+.promo-nav .promo-dot.on {
+  background: var(--color-accent-hover);
+}
+
+@media (max-width: 640px) {
+  .promo {
+    padding: 0 12px;
+  }
+  .promo-card {
+    flex-direction: column;
+  }
+  .promo-image {
+    width: 100%;
+    height: 200px;
+  }
+  .promo-body {
+    padding: 18px;
+  }
+}

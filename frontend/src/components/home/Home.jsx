@@ -2,11 +2,13 @@ import React from 'react'
 import HomeBoxes from './HomeBoxes';
 import CakeCarousel from '../product-lists/CakeCarousel';
 import CookieCarousel from '../product-lists/CookieCarousel';
+import PromotionsBanner from './PromotionsBanner';
 import './Home.css'
 
 const Home = () => {
   return (
     <div>
+      <PromotionsBanner />
       <h2 className='title_karn'>הניצוץ שמאחורי היהלומים של קרן</h2>
       <div className="hero">
         <p>

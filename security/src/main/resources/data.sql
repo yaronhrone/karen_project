@@ -140,3 +140,17 @@ INSERT INTO users (first_name, last_name, email, phone, address, password, role,
 
 
 
+CREATE TABLE promotions (
+    id INT AUTO_INCREMENT,
+    title VARCHAR(100) NOT NULL,
+    text VARCHAR(500),
+    image VARCHAR(500),
+    delete_img_id VARCHAR(255),
+    coupon_code VARCHAR(50),
+    item_id INT,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    valid_from DATE,
+    valid_until DATE,
+    sort_order INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id)
+);
